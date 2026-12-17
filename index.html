@@ -65,7 +65,7 @@ details{background:white;border:1px solid #dce4ed;border-radius:14px;color:#1529
 #results tr td.wide:nth-child(n){grid-column:1/-1;grid-row:auto;overflow-wrap:break-word}
 </style>
 <header><nav>▥　Customer Operations <span id=mode>Menghubungkan…</span></nav></header>
-<main><h1>ST ID Checker</h1><div class="row"><small>Pilih toko dari hasil pencarian untuk mencoba registrasi atau mapping SO ID.</small><button id="historySO">Riwayat simulasi</button></div>
+<main><h1>ST ID Checker</h1><div class="row"><small>Pilih toko dari hasil pencarian untuk mencoba registrasi atau mapping SO ID.</small><button id="historySO">Riwayat pengajuan</button></div>
 <form id=f><div class=grid>
 <label>Business Unit<select id=bu required><option value="">Pilih BU</option><option value="0">SKT</option><option value="1">G2G</option></select></label>
 <label>Distributor<input id=dis list=opts required disabled placeholder="Cari distributor…" autocomplete=off><datalist id=opts></datalist></label>
@@ -122,7 +122,7 @@ const worker={async fetch(req){
   if(!response.ok)throw Error('upstream')
   const r=await response.json()
   if(r.ok===true&&typeof r.so==='string')return Response.json({ok:true,so:r.so,requestId:r.requestId},{headers})
-  const status={invalid:400,duplicate:409,limit:409,busy:503}[r.error]||502
+  const status={invalid:400,duplicate:409,mapped:409,limit:409,busy:503}[r.error]||502
   return Response.json({error:typeof r.error==='string'?r.error:'write'},{status,headers})
  }
  if(body.length>1024)return new Response(null,{status:400})
@@ -200,7 +200,7 @@ data.forEach(({r,cross,name,ad,score},j)=>{
 let tr=$('results').insertRow()
 ;[j+1,r[0],r[1],distLabel(r[3]),distLabel(r[4]),r[7],r[8],r[2],money(r[5]),money(r[6])].forEach(x=>tr.insertCell().textContent=x||'—')
 const matchBU=(cross?'Cross BU · ':'')+['SKT','G2G'][cross?1-q.b:q.b]
-let el=document.createElement('b');el.textContent=score.toFixed(1)+'%';el.title='Nama '+Math.round(name*100)+'% · Lokasi '+Math.round(ad*100)+'%';tr.insertCell().append(el);tr.insertCell().textContent=r[9]||"—";addPick(tr,r,matchBU)
+let el=document.createElement('b');el.textContent=score.toFixed(1)+'%';el.title='Nama '+Math.round(name*100)+'% · Lokasi '+Math.round(ad*100)+'%';tr.insertCell().append(el);tr.insertCell().textContent=(Array.isArray(r[11])?r[11].map(e=>e[1]||e[0]).join('\n'):r[9])||"—";addPick(tr,r,matchBU)
 Array.from(tr.cells).forEach((cell,i)=>cell.dataset.label=tr.closest('table').tHead.rows[0].cells[i].textContent)
 });fitResults()},e=>{if(s===seq)fail(e)})}
 function fitResults(){
@@ -263,14 +263,14 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 <dialog id="reg" aria-labelledby="regTitle">
 <div class="row top"><h2 id="regTitle">Registrasi SO ID</h2><button type="button" id="exitReg">Tutup</button></div>
 <div id="overview" class="inside" hidden>
-<p class="note">Status SKT dan G2G masih contoh. Pengajuan yang disimpan masuk ke spreadsheet ST ID vs SO ID Database.</p>
+<p class="note">Daftar SO dari tab Data SO ID dan pengajuan yang sudah masuk. Status BU mengikuti kolom Distributor SKT/G2G.</p>
 <div class="stcard"><small id="contextBU"></small><strong id="stSummary"></strong><small id="stGeo"></small></div>
 <div class="row"><h3>Daftar SO ID</h3><button type="button" class="pick" id="newSO">+ Buat SO ID Baru</button></div>
 <p id="instructions"></p>
 <div class="sohead"><span>SO ID Name / SO ID</span><span>SKT</span><span>G2G</span><span>Aksi</span></div>
 <div id="soList"></div>
 <p id="listError" class="error" role="alert"></p>
-<small>Nomor bertanda simulasi hanya digunakan untuk uji coba. Cabang contoh bukan data toko aktual.</small>
+<small>Terhubung · distributor BU terisi di Data SO ID. Diajukan · menunggu proses Trec. Belum · bisa di-mapping ke BU ini.</small>
 </div>
 <form id="soForm" autocomplete="off">
 <div class="inside">
@@ -317,10 +317,10 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 const by=id=>document.getElementById(id),modal=by('reg'),form=by('soForm'),field=n=>form.elements.namedItem(n)
 const teams=[]
 for(let i=0;i<16;i++)teams.push({tl:['Ayu','Dimas','Citra','Sari','Nana','Yoga','Indah','Tia'][i>>1],ba:'BA-D'+(101+i),baName:['Arum','Bella','Caca','Dita','Eva','Fitri','Gita','Hana','Ira','Jihan','Kiki','Lia','Maya','Nina','Oki','Putri'][i]+' Demo'})
-const levels=['tl','baName'],bucket='st-checker.mock.so.v1'
+const levels=['tl','baName'],bucket='st-checker.so.v2'
 let selected,busy=false,existing=null,requestId=''
 const units=['SKT','G2G'],unitName=()=>units[unit]
-const cleanName=v=>v.toLowerCase().replace(/[^a-z0-9]/g,'')
+const cleanName=v=>v.toLowerCase().replace(/^[a-z]{3,5}\d{5}(?:-[a-z0-9]{1,4})?\s*[-–:]\s*/,'').replace(/[^a-z0-9]/g,'')
 function similar(a,b){
  a=cleanName(a);b=cleanName(b)
  if(!a||!b)return false
@@ -331,28 +331,14 @@ function similar(a,b){
  return row[b.length]<=Math.max(a.length,b.length)*.2
 }
 function catalog(r,rows){
- const st=r[0],map=new Map(),used=new Set(rows.filter(x=>x.st===st).map(x=>x.so))
- const raw=String(r[9]||'').split(/[\n;|]+/).map(x=>x.trim()).filter(x=>x&&!/^(?:-|0|#N\/A|N\/A)$/i.test(x))
- const names=raw.map(x=>{const suffix=x.startsWith(st+'-')?x.slice(st.length+1):x,match=x.startsWith(st+'-')&&suffix.match(/^(\d{4})(?:$|[\s:–-]+)(.*)$/)
- return {so:match?st+'-'+match[1]:'',soName:match?match[2]||x:suffix,source:'NOO'}})
- const saved=rows.filter(x=>x.st===st)
- for(const x of names)if(x.so)used.add(x.so)
- for(let i=names.length;i<3;i++)names.push({soName:r[1]+' · Cabang '+(i+1),source:'Cabang contoh'})
- let n=1
- names.forEach((x,i)=>{
- const old=saved.find(y=>y.seed===x.source+'|'+x.soName)
- if(!x.so&&old)x.so=old.so
- x.seed=x.source+'|'+x.soName
- x.mock=!raw.some(v=>v.startsWith(x.so)&&x.so)
- if(!x.so){while(used.has(st+'-'+String(n).padStart(4,'0')))n++
- x.so=st+'-'+String(n++).padStart(4,'0');used.add(x.so)}
- if(!map.has(x.so))map.set(x.so,{...x,st,bus:new Set([['G2G'],['SKT'],units][i%3])})
- })
- for(const x of saved){
- const prev=map.get(x.so),bus=prev?.bus||new Set()
- bus.add(x.bu);map.set(x.so,{...prev,...x,bus,source:prev?.source||'Pengajuan',mock:prev?.mock??true})
+ const st=r[0],map=new Map(),label=['Belum','Terhubung','Diajukan']
+ for(const [so,soName,sk,gg,source] of Array.isArray(r[11])?r[11]:[])map.set(so,{so,soName:soName||so,st,state:{SKT:sk,G2G:gg},source,seed:so})
+ for(const x of rows.filter(x=>x.st===st)){
+ const prev=map.get(x.so)||{so:x.so,soName:x.soName,st,state:{SKT:0,G2G:0},source:'Pengajuan',seed:x.so}
+ if(!prev.state[x.bu])prev.state={...prev.state,[x.bu]:2}
+ map.set(x.so,prev)
  }
- return [...map.values()]
+ return [...map.values()].map(x=>({...x,bus:new Set(units.filter(b=>x.state[b])),text:b=>label[x.state[b]]||'Belum'}))
 }
 function el(tag,txt,cls){const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e}
 function overview(){
@@ -366,13 +352,15 @@ function overview(){
  by('newSO').disabled=false
  try{for(const x of catalog(r,read())){
  const row=el('div','','soentry'),info=el('div','')
- info.append(el('b',x.soName),el('small',x.so+' · '+x.source+(x.mock?' · Nomor simulasi':'')))
+ info.append(el('b',x.soName),el('small',x.so+' · '+x.source))
  row.append(info)
- for(const b of units){const yes=x.bus.has(b),flag=el('span',yes?'Terhubung':'Belum','flag'+(yes?' yes':''));flag.prepend(el('em',b+' · '));row.append(flag)}
- if(x.bus.has(B))row.append(el('span','Sudah di '+B,'muted'))
+ for(const b of units){const yes=x.bus.has(b),flag=el('span',x.text(b),'flag'+(yes?' yes':''));flag.prepend(el('em',b+' · '));row.append(flag)}
+ if(x.bus.has(B))row.append(el('span',(x.state[B]===2?'Diajukan ke ':'Sudah di ')+B,'muted'))
  else{const btn=el('button','Mapping ke '+B);btn.type='button';btn.onclick=()=>registration(r,origin,x);row.append(btn)}
  box.append(row)
- }}catch{by('listError').textContent='Riwayat tidak dapat dibaca. Periksa penyimpanan browser.';by('newSO').disabled=true}
+ }
+ if(!box.children.length)box.append(el('p','Belum ada SO ID untuk ST ini. Gunakan + Buat SO ID Baru.','muted'))
+ }catch{by('listError').textContent='Riwayat tidak dapat dibaca. Periksa penyimpanan browser.';by('newSO').disabled=true}
  show('overview','Registrasi & Mapping SO ID · '+B)
 }
 by('newSO').onclick=()=>registration(...selected)
@@ -443,7 +431,7 @@ dist.oninput=loadTeam
 by('retryTeam').onclick=loadTeam
 function read(){return JSON.parse(localStorage.getItem(bucket)||'[]')}
 function next(rows,st){
- const max=rows.reduce((m,x)=>x.st===st?Math.max(m,Number(x.so.slice(st.length+1))):m,0)
+ const max=rows.reduce((m,x)=>x.so.startsWith(st+'-')&&/^\d{4}$/.test(x.so.slice(st.length+1))?Math.max(m,Number(x.so.slice(st.length+1))):m,0)
  if(!Number.isInteger(max)||max>=9999)throw Error('limit')
  return st+'-'+String(max+1).padStart(4,'0')
 }
@@ -475,7 +463,7 @@ function registration(r,bu,item=null){
  }
  by('dup').hidden=true
  try{field('so').value=item?item.so:next(catalog(r,read()),r[0])}catch{by('regError').textContent='Nomor tidak tersedia.'}
- by('soHint').textContent=item?'Identitas SO tetap sama. Lengkapi data operasional '+B+'.':'Nomor ini rekomendasi untuk Trec. SO ID final ditentukan di Trec.'
+ by('soHint').textContent=item?'Identitas SO tetap sama. Lengkapi data operasional '+B+'.':'Nomor rekomendasi untuk Trec. Nomor final dicek ulang agar unik saat dikirim, dan SO ID final ditentukan di Trec.'
  by('saveSO').textContent=item?'Simpan Mapping':'Buat SO ID'
  requestId=crypto.randomUUID()
  show('soForm',(item?'Mapping ke ':'Buat SO ID · ')+B)
@@ -532,7 +520,7 @@ form.onsubmit=async e=>{
  if(existing){
  const current=all.find(x=>x.so===existing.so)
  if(!current||current.bus.has(data.bu)||current.soName!==existing.soName)throw Error('mapped')
- data.so=current.so;data.soName=current.soName;data.seed=current.seed
+ data.so=current.so;data.soName=current.soName
  }else{
  if(!cleanName(data.soName)||all.some(x=>cleanName(x.soName)===cleanName(data.soName)))throw Error('duplicate')
  data.so=next(all,data.st)
