@@ -240,7 +240,8 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 #reg .soentry b{font-size:15px}#reg .soentry .addr{font-size:13px;color:#52667b}
 #reg .flag em{display:none;font-style:normal}
 #reg #overview{padding-bottom:24px}
-#reg .bubar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-bottom:4px}#reg .bubar label{display:flex;align-items:center;gap:6px;font-size:15px}#reg .bubar input{width:18px;height:18px;margin:0}#reg .bubar b{background:none;color:inherit;padding:0;font-size:15px}
+#reg .bubar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-bottom:4px}#reg .bubar label{display:flex;align-items:center;gap:6px;font-size:15px}#reg .bubar input{width:18px;height:18px;margin:0}#reg .extraBA{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:center;margin-bottom:10px}#reg .extraBA button{justify-self:start}@media(max-width:670px){#reg .extraBA{grid-template-columns:1fr 1fr auto}}#reg .extraBA input,#reg .extraBA select{margin-top:0}#reg #addBA{font-size:13px;padding:8px 12px}
+#reg .bubar b{background:none;color:inherit;padding:0;font-size:15px}
 @media(max-width:670px){#reg .sohead{display:none}#reg .soentry{grid-template-columns:1fr 1fr;gap:8px}#reg .soentry>div,#reg .soentry button,#reg .muted{grid-column:1/-1}#reg .flag em{display:inline}#reg .top h2{font-size:17px;max-width:70%}}
 </style>
 <dialog id="reg" aria-labelledby="regTitle">
@@ -285,8 +286,10 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 <div style="grid-column:1/-1"><small role="status" id="teamStatus"></small> <button type="button" id="retryTeam" hidden>Coba lagi</button></div>
 <label>PM<select name="pm" required></select></label>
 <label>TL (Name)<select name="tl" required></select></label>
-<label>BA Name<select name="baName" required></select></label>
+<label style="grid-column:1">BA Name<select name="baName" required></select></label>
 <label>BA ID<input name="ba" readonly></label>
+<div id="moreBA" style="grid-column:1/-1"></div>
+<div style="grid-column:1/-1"><button type="button" id="addBA">+ Tambah BA</button></div>
 </div>
 </div>
 <div class="row foot"><button type="button" id="backReg">Kembali ke daftar SO</button><span class="error" role="alert" id="regError"></span><button type="submit" id="saveSO">Kirim pengajuan</button></div>
@@ -359,8 +362,27 @@ function cascade(start){
  pool=pool.filter(t=>t[n]===field(n).value)
  })
  field('ba').value=pool[0]?.ba||''
+ if(start<3)by('moreBA').replaceChildren()
+ syncBA()
 }
 levels.forEach((n,i)=>field(n).onchange=()=>cascade(i+1))
+function baChoices(){return teamPool().filter(t=>t.pm===field('pm').value&&t.tl===field('tl').value)}
+function picked(){return [field('baName'),...by('moreBA').querySelectorAll('select')].map(x=>x.value).filter(Boolean)}
+function syncBA(){
+ const all=baChoices(),used=picked()
+ for(const sel of by('moreBA').querySelectorAll('select')){
+  const cur=sel.value,opts=all.filter(t=>t.baName===cur||!used.includes(t.baName))
+  sel.replaceChildren(new Option('Pilih BA Name',''),...opts.map(t=>new Option(t.baName,t.baName)));sel.value=cur
+  sel.closest('.extraBA').querySelector('input').value=all.find(t=>t.baName===cur)?.ba||''
+ }
+ by('addBA').disabled=!field('baName').value||used.length>=all.length
+}
+by('addBA').onclick=()=>{
+ const row=el('div','','extraBA'),sel=document.createElement('select'),id=document.createElement('input'),del=el('button','Hapus')
+ sel.required=true;sel.setAttribute('aria-label','BA Name tambahan');id.readOnly=true;id.setAttribute('aria-label','BA ID tambahan');del.type='button'
+ sel.onchange=syncBA;del.onclick=()=>{row.remove();syncBA()}
+ row.append(sel,id,del);by('moreBA').append(row);syncBA();sel.focus()
+}
 let request=0,loaded='',unit
 const dist=field('distributor'),auto=['asm','aom','distID']
 function setRegions(values){
@@ -529,6 +551,9 @@ form.onsubmit=async e=>{
  data.so=next(all,data.st)
  }
  data.requestId=requestId
+ const bas=picked(),pool=baChoices()
+ if(new Set(bas).size!==bas.length)throw Error('dupba')
+ data.baName=bas.join(', ');data.ba=bas.map(n=>pool.find(t=>t.baName===n)?.ba||'').join(', ')
  const send={};for(const k of 'region province city distID distributor asm pm aom tl ba baName st store soAddress channel maps so soName requestId bu action'.split(' '))send[k]=String(data[k]??'').trim()
  let res
  try{res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({submitSO:true,data:send})})}catch{throw Error('network')}
@@ -540,7 +565,7 @@ form.onsubmit=async e=>{
  by('regError').textContent=''
  by('savedID').textContent=(existing?'SO ID · ':'Rekomendasi SO ID · ')+data.so;by('savedName').textContent=data.soName+' · '+data.store+' · '+data.status
  show('receipt',data.action+' SO ID · '+data.bu)
- }catch(err){by('regError').textContent=({mapped:'SO sudah terhubung ke BU ini.',duplicate:'Sudah pernah diajukan.',limit:'Nomor 9999 sudah tercapai.',busy:'Server sibuk, coba lagi.',invalid:'Data tidak valid.',schema:'Format spreadsheet berubah. Hubungi admin.',network:'Koneksi terputus, coba lagi.',team:'PM, TL atau BA tidak sesuai BU.',stbu:'ST belum ada di SKT & G2G.'})[err.message]||'Gagal menyimpan, coba lagi.'}
+ }catch(err){by('regError').textContent=({mapped:'SO sudah terhubung ke BU ini.',duplicate:'Sudah pernah diajukan.',limit:'Nomor 9999 sudah tercapai.',busy:'Server sibuk, coba lagi.',invalid:'Data tidak valid.',schema:'Format spreadsheet berubah. Hubungi admin.',network:'Koneksi terputus, coba lagi.',team:'PM, TL atau BA tidak sesuai BU.',stbu:'ST belum ada di SKT & G2G.',dupba:'BA tidak boleh sama.'})[err.message]||'Gagal menyimpan, coba lagi.'}
  finally{busy=false;by('saveSO').disabled=false}
 }
 })()
