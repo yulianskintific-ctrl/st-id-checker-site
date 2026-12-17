@@ -270,7 +270,7 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 <div class="sohead"><span>SO ID Name / SO ID</span><span>SKT</span><span>G2G</span><span>Aksi</span></div>
 <div id="soList"></div>
 <p id="listError" class="error" role="alert"></p>
-<small>Terhubung · distributor BU terisi di Data SO ID. Diajukan · menunggu proses Trec. Belum · bisa di-mapping ke BU ini.</small>
+<small>Terhubung · distributor BU terisi di Data SO ID. Belum · bisa di-mapping ke BU ini.</small>
 </div>
 <form id="soForm" autocomplete="off">
 <div class="inside">
@@ -333,11 +333,6 @@ function similar(a,b){
 function catalog(r,rows){
  const st=r[0],map=new Map(),label=['Belum','Terhubung','Diajukan']
  for(const [so,soName,sk,gg,source] of Array.isArray(r[11])?r[11]:[])map.set(so,{so,soName:soName||so,st,state:{SKT:sk,G2G:gg},source,seed:so})
- for(const x of rows.filter(x=>x.st===st)){
- const prev=map.get(x.so)||{so:x.so,soName:x.soName,st,state:{SKT:0,G2G:0},source:'Pengajuan',seed:x.so}
- if(!prev.state[x.bu])prev.state={...prev.state,[x.bu]:2}
- map.set(x.so,prev)
- }
  return [...map.values()].map(x=>({...x,bus:new Set(units.filter(b=>x.state[b])),text:b=>label[x.state[b]]||'Belum'}))
 }
 function el(tag,txt,cls){const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e}
@@ -525,7 +520,6 @@ form.onsubmit=async e=>{
  if(!cleanName(data.soName)||all.some(x=>cleanName(x.soName)===cleanName(data.soName)))throw Error('duplicate')
  data.so=next(all,data.st)
  }
- if(rows.some(x=>x.so===data.so&&(!existing||x.bu===data.bu)))throw Error('mapped')
  data.requestId=requestId
  const send={};for(const k of 'region province city distID distributor asm pm aom tl ba baName st store soAddress channel maps so soName requestId bu action'.split(' '))send[k]=String(data[k]??'').trim()
  let res
