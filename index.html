@@ -104,7 +104,7 @@ const worker={async fetch(req){
   if(!response.ok)throw Error('upstream')
   const r=await response.json()
   if(r.ok===true&&typeof r.so==='string')return Response.json({ok:true,so:r.so,requestId:r.requestId},{headers})
-  const status={invalid:400,team:400,duplicate:409,mapped:409,limit:409,busy:503}[r.error]||502
+  const status={invalid:400,team:400,stbu:409,duplicate:409,mapped:409,limit:409,busy:503}[r.error]||502
   return Response.json({error:typeof r.error==='string'?r.error:'write'},{status,headers})
  }
  if(body.length>1024)return new Response(null,{status:400})
@@ -240,7 +240,7 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 #reg .soentry b{font-size:15px}
 #reg .flag em{display:none;font-style:normal}
 #reg #overview{padding-bottom:24px}
-#reg .bubar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-bottom:4px}#reg .bubar label{display:flex;align-items:center;gap:6px;font-size:15px}#reg .bubar input{width:18px;height:18px;margin:0}
+#reg .bubar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-bottom:4px}#reg .bubar label{display:flex;align-items:center;gap:6px;font-size:15px}#reg .bubar input{width:18px;height:18px;margin:0}#reg .bubar b{background:none;color:inherit;padding:0;font-size:15px}
 @media(max-width:670px){#reg .sohead{display:none}#reg .soentry{grid-template-columns:1fr 1fr;gap:8px}#reg .soentry>div,#reg .soentry button,#reg .muted{grid-column:1/-1}#reg .flag em{display:inline}#reg .top h2{font-size:17px;max-width:70%}}
 </style>
 <dialog id="reg" aria-labelledby="regTitle">
@@ -303,6 +303,7 @@ const levels=['pm','tl','baName'],bucket='st-checker.so.v2'
 let selected,busy=false,existing=null,requestId=''
 const master={},hasMaster=()=>Object.values(master).some(a=>a.length)
 const teamPool=()=>(hasMaster()?master[unitName()]||[]:demo).filter(t=>t.bu===unitName())
+const stBoth=r=>[3,4].every(i=>!/^(?:-|0|n\/a|#n\/a|null)?$/i.test(String(r[i]??'').trim()))
 const stBUs=r=>units.filter((b,i)=>!/^(?:-|0|n\/a|#n\/a|null)?$/i.test(String(r[3+i]??'').trim())).join(' & ')||'—'
 const units=['SKT','G2G'],unitName=()=>units[unit]
 const cleanName=v=>v.toLowerCase().replace(/^[a-z]{3,5}\d{5}(?:-[a-z0-9]{1,4})?\s*[-–:]\s*/,'').replace(/[^a-z0-9]/g,'')
@@ -327,7 +328,7 @@ function overview(){
  by('contextBU').textContent='ST terdaftar di '+stBUs(r)
  by('stSummary').textContent=r[0]+' · '+r[1]
  by('stGeo').textContent=[r[10],r[7],r[8],r[2]].filter(Boolean).join(' · ')
- by('instructions').textContent=B?'Cabang sudah ada? Klik Mapping ke '+B+'.':'Pilih Business Unit dulu.'
+ by('instructions').textContent=!B?'Pilih Business Unit dulu.':stBoth(r)?'Cabang sudah ada? Klik Mapping ke '+B+'.':'Mapping hanya bisa jika ST sudah ada di SKT & G2G.'
  const box=by('soList');box.replaceChildren();by('listError').textContent=''
  by('newSO').disabled=!B
  try{for(const x of catalog(r,read())){
@@ -337,7 +338,7 @@ function overview(){
  for(const b of units){const yes=x.bus.has(b),flag=el('span',x.text(b),'flag'+(yes?' yes':''));flag.prepend(el('em',b+' · '));row.append(flag)}
  if(!B)row.append(el('span','—','muted'))
  else if(x.bus.has(B))row.append(el('span',(x.state[B]===2?'Diajukan ke ':'Sudah di ')+B,'muted'))
- else{const btn=el('button','Mapping ke '+B);btn.type='button';btn.onclick=()=>registration(r,origin,x);row.append(btn)}
+ else{const btn=el('button','Mapping ke '+B);btn.type='button';btn.disabled=!stBoth(r);btn.title=stBoth(r)?'':'ST belum ada di SKT & G2G';btn.onclick=()=>registration(r,selected[1],x);row.append(btn)}
  box.append(row)
  }
  if(!box.children.length)box.append(el('p','Belum ada SO ID.','muted'))
@@ -519,6 +520,7 @@ form.onsubmit=async e=>{
  data.soLocation=true;data.date=new Date().toISOString();data.status='Not Registered Yet'
  data.bu=unitName();data.stBU=selected[1];data.action=existing?'Mapping':'Registrasi'
  if(existing){
+ if(!stBoth(selected[0]))throw Error('stbu')
  const current=all.find(x=>x.so===existing.so)
  if(!current||current.bus.has(data.bu)||current.soName!==existing.soName)throw Error('mapped')
  data.so=current.so;data.soName=current.soName
@@ -538,7 +540,7 @@ form.onsubmit=async e=>{
  by('regError').textContent=''
  by('savedID').textContent=(existing?'SO ID · ':'Rekomendasi SO ID · ')+data.so;by('savedName').textContent=data.soName+' · '+data.store+' · '+data.status
  show('receipt',data.action+' SO ID · '+data.bu)
- }catch(err){by('regError').textContent=({mapped:'SO sudah terhubung ke BU ini.',duplicate:'Sudah pernah diajukan.',limit:'Nomor 9999 sudah tercapai.',busy:'Server sibuk, coba lagi.',invalid:'Data tidak valid.',schema:'Format spreadsheet berubah. Hubungi admin.',network:'Koneksi terputus, coba lagi.',team:'PM, TL atau BA tidak sesuai BU.'})[err.message]||'Gagal menyimpan, coba lagi.'}
+ }catch(err){by('regError').textContent=({mapped:'SO sudah terhubung ke BU ini.',duplicate:'Sudah pernah diajukan.',limit:'Nomor 9999 sudah tercapai.',busy:'Server sibuk, coba lagi.',invalid:'Data tidak valid.',schema:'Format spreadsheet berubah. Hubungi admin.',network:'Koneksi terputus, coba lagi.',team:'PM, TL atau BA tidak sesuai BU.',stbu:'ST belum ada di SKT & G2G.'})[err.message]||'Gagal menyimpan, coba lagi.'}
  finally{busy=false;by('saveSO').disabled=false}
 }
 })()
