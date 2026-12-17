@@ -230,14 +230,14 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 #reg [hidden]{display:none!important}
 #reg .stcard{margin:14px 0;padding:14px 16px;background:#f2f6fa;border-radius:10px;overflow-wrap:anywhere}
 #reg .stcard strong,#reg .stcard small,#reg .soentry small{display:block}
-#reg .soentry,#reg .sohead{display:grid;grid-template-columns:minmax(0,1fr) 95px 95px 155px;gap:10px;align-items:center;border-bottom:1px solid #e2e9ef;padding:13px 6px;font-size:14px;overflow-wrap:anywhere}
+#reg .soentry,#reg .sohead{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 95px 95px 155px;gap:10px;align-items:center;border-bottom:1px solid #e2e9ef;padding:13px 6px;font-size:14px;overflow-wrap:anywhere}
 #reg .sohead{color:#52667b;font-size:12px;font-weight:600;padding-bottom:7px}
 #reg .flag{font-size:12px;background:#eff3f7;color:#52667b;border-radius:6px;padding:5px;text-align:center}
 #reg .yes{background:#dff5eb;color:#00634f}
 #reg .soentry button,#reg #newSO{font-size:13px;padding:10px 12px}
 #reg .soentry .muted{color:#53697b;text-align:center;font-size:13px}
 #reg #dup{grid-column:1/-1}#reg h2{font-size:20px;margin:0}
-#reg .soentry b{font-size:15px}
+#reg .soentry b{font-size:15px}#reg .soentry .addr{font-size:13px;color:#52667b}
 #reg .flag em{display:none;font-style:normal}
 #reg #overview{padding-bottom:24px}
 #reg .bubar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-bottom:4px}#reg .bubar label{display:flex;align-items:center;gap:6px;font-size:15px}#reg .bubar input{width:18px;height:18px;margin:0}#reg .bubar b{background:none;color:inherit;padding:0;font-size:15px}
@@ -250,7 +250,7 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 <div class="stcard"><small id="contextBU"></small><strong id="stSummary"></strong><small id="stGeo"></small></div>
 <div class="row"><h3>Daftar SO ID</h3><button type="button" class="pick" id="newSO">+ Buat SO ID Baru</button></div>
 <p id="instructions"></p>
-<div class="sohead"><span>SO ID Name / SO ID</span><span>SKT</span><span>G2G</span><span>Aksi</span></div>
+<div class="sohead"><span>SO ID Name / SO ID</span><span>Address</span><span>SKT</span><span>G2G</span><span>Aksi</span></div>
 <div id="soList"></div>
 <p id="listError" class="error" role="alert"></p>
 </div>
@@ -318,7 +318,7 @@ function similar(a,b){
 }
 function catalog(r,rows){
  const st=r[0],map=new Map(),label=['Belum','Terhubung','Diajukan']
- for(const [so,soName,sk,gg,source] of Array.isArray(r[11])?r[11]:[])map.set(so,{so,soName:soName||so,st,state:{SKT:sk,G2G:gg},source,seed:so})
+ for(const [so,soName,sk,gg,source,soAddress] of Array.isArray(r[11])?r[11]:[])map.set(so,{so,soName:soName||so,soAddress:soAddress||'',st,state:{SKT:sk,G2G:gg},source,seed:so})
  return [...map.values()].map(x=>({...x,bus:new Set(units.filter(b=>x.state[b])),text:b=>label[x.state[b]]||'Belum'}))
 }
 function el(tag,txt,cls){const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e}
@@ -334,7 +334,7 @@ function overview(){
  try{for(const x of catalog(r,read())){
  const row=el('div','','soentry'),info=el('div','')
  info.append(el('b',x.soName),el('small',x.so+' · '+x.source))
- row.append(info)
+ row.append(info,el('div',x.soAddress||'—','addr'))
  for(const b of units){const yes=x.bus.has(b),flag=el('span',x.text(b),'flag'+(yes?' yes':''));flag.prepend(el('em',b+' · '));row.append(flag)}
  if(!B)row.append(el('span','—','muted'))
  else if(x.bus.has(B))row.append(el('span',(x.state[B]===2?'Diajukan ke ':'Sudah di ')+B,'muted'))
