@@ -1,0 +1,560 @@
+<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta name=robots content="noindex, nofollow"><meta name=referrer content=no-referrer><title>ST ID Checker</title>
+<style>
+#f .grid{grid-template-columns:1fr 1.2fr 1.4fr;gap:16px}
+@media(max-width:760px){#f .grid{grid-template-columns:1fr}}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#152941;font:16px/1.5 "Segoe UI",sans-serif}header{background:#102c47;color:white}main,nav{width:min(96%,1660px);margin:auto}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}nav{padding:20px 0;font-weight:650}nav span{font-size:14px;color:#93e4d2}h1{font-size:32px;letter-spacing:-1px;margin:32px 0 2px}p,small{color:#52667b;margin:0}form,section{background:white;border:1px solid #dce4ed;border-radius:14px;margin:22px 0;padding:24px;box-shadow:0 3px 8px #102c4705}.grid{display:grid;grid-template-columns:1fr 1.6fr 1.5fr 1.7fr;gap:18px;margin-bottom:22px}label,button,th{font-size:14px;font-weight:600}input,select,button{border:1px solid #c6d2df;background:white;border-radius:8px;padding:12px;color:inherit;font:inherit}input,select{display:block;width:100%;margin-top:7px;height:48px;font-weight:400;font-size:16px}button{cursor:pointer;font-weight:600;padding:10px 18px}button[type=submit]{background:#006e60;color:white;border-color:#006e60}button:disabled{opacity:.55}section{padding:0;overflow:hidden}h2{font-size:19px;margin:0}.head{padding:20px 22px}.scroll{container-type:inline-size}table{border-collapse:collapse;width:100%;font-size:14px;text-align:left}td,th{padding:16px 13px;border-top:1px solid #e4eaf1}th{background:#f6f8fb;color:#486077;white-space:nowrap}td:nth-child(3){font-weight:600}td small{display:block;font-size:13px}b{color:#00675a;background:#def5ee;padding:5px 9px;border-radius:6px}details{font-size:14px;color:#52667b;margin:20px 0}summary{cursor:pointer}#empty{text-align:center;padding:46px 10px} @media(max-width:900px){.grid{grid-template-columns:1fr 1fr}}@media(max-width:570px){.grid{grid-template-columns:1fr}form{padding:16px}h1{font-size:27px}}
+details{background:white;border:1px solid #dce4ed;border-radius:14px;color:#152941;font-size:16px}summary{padding:17px 22px;font-weight:650}.guide{padding:0 22px 22px;line-height:1.6}.guide h3{font-size:17px;margin:14px 0 5px}.guide p{margin:6px 0 12px}.guide strong{color:#152941}.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin:16px 0}.rules>div{background:#f3f7fa;border-radius:10px;padding:16px}.formula{font-weight:600;color:#00675a}
+.scroll table,.scroll th,#results .pick{font-size:12px}
+.scroll table{table-layout:auto;line-height:1.25;font-variant-numeric:tabular-nums}
+.scroll :is(th,td){padding:6px clamp(4px,.4cqw,8px);white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;vertical-align:middle}
+.scroll th{font-weight:650}
+.scroll th:nth-child(1){width:3.7%}
+.scroll th:nth-child(2){width:7%}
+.scroll th:nth-child(3){width:9%}
+.scroll th:nth-child(4),.scroll th:nth-child(5){width:9%}
+.scroll th:nth-child(6){width:6.5%}
+.scroll th:nth-child(7){width:8%}
+.scroll th:nth-child(8){width:11.8%}
+.scroll th:nth-child(9),.scroll th:nth-child(10){width:7%}
+.scroll th:nth-child(11){width:6%}
+.scroll th:nth-child(12){width:10%}
+.scroll th:nth-child(13){width:6%}
+#results td:nth-child(12){white-space:pre-line}
+.scroll :is(td,th):is(:first-child,:nth-child(11),:last-child){text-align:center}
+.scroll :is(td,th):is(:nth-child(9),:nth-child(10)){text-align:right}
+
+#results b{display:inline-block;padding:3px 4px}
+#results .pick{padding:5px 8px;max-width:100%}
+#results tr:hover{background:#f3faf9}
+#f label{min-width:0}
+@container (max-width:1199px){
+ .scroll table,.scroll tbody{display:block;width:100%}
+ .scroll thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #results tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 16px;padding:10px 16px;border-top:1px solid #dce4ed}
+ #results td{min-width:0;text-align:left;border:0;padding:0}
+ #results td:before{display:block;content:attr(data-label);color:#52667b;font-size:11px;font-weight:500;margin-bottom:2px}
+ #results td:nth-child(3){font-size:14px}
+ #results td:nth-child(8){grid-column:span 2}
+ #results td:nth-child(3){grid-column:span 2}
+ #results td:nth-child(6),#results td:nth-child(7){grid-row:3}
+ #results td:nth-child(11){grid-area:2/3}
+ #results td:nth-child(13){grid-area:2/4}
+ #results td:nth-child(9),#results td:nth-child(10){grid-column:span 2}
+ #results tr:nth-child(even){background:#f8fafc}
+}
+ .scroll.stacked table,.scroll.stacked tbody{display:block;width:100%}
+ .scroll.stacked thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .scroll.stacked #results tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 16px;padding:10px 16px;border-top:1px solid #dce4ed}
+ .scroll.stacked #results td{min-width:0;text-align:left;border:0;padding:0}
+ .scroll.stacked #results td:before{display:block;content:attr(data-label);color:#52667b;font-size:11px;font-weight:500;margin-bottom:2px}
+ .scroll.stacked #results td:nth-child(3){font-size:14px}
+ .scroll.stacked #results td:nth-child(8){grid-column:span 2}
+ .scroll.stacked #results td:nth-child(3){grid-column:span 2}
+ .scroll.stacked #results td:nth-child(6),.scroll.stacked #results td:nth-child(7){grid-row:3}
+ .scroll.stacked #results td:nth-child(11){grid-area:2/3}
+ .scroll.stacked #results td:nth-child(13){grid-area:2/4}
+ .scroll.stacked #results td:nth-child(9),.scroll.stacked #results td:nth-child(10){grid-column:span 2}
+ .scroll.stacked #results tr:nth-child(even){background:#f8fafc}
+@container (max-width:650px){
+ #results tr{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 12px;gap:7px 10px}
+ #results tr td:nth-child(n){grid-area:auto}
+ #results tr td:is(:nth-child(3),:nth-child(8),:nth-child(12)){grid-column:1/-1}
+ #results .pick{width:100%;min-height:44px}
+}
+@media(max-width:760px){main,nav{width:94%}}
+#results tr td.wide:nth-child(n){grid-column:1/-1;grid-row:auto;overflow-wrap:break-word}
+</style>
+<header><nav>▥　Customer Operations <span id=mode>Menghubungkan…</span></nav></header>
+<main><h1>ST ID Checker</h1><div class="row"><small>Pilih toko dari hasil pencarian untuk mencoba registrasi atau mapping SO ID.</small><button id="historySO">Riwayat simulasi</button></div>
+<form id=f><div class=grid>
+<label>Business Unit<select id=bu required><option value="">Pilih BU</option><option value="0">SKT</option><option value="1">G2G</option></select></label>
+<label>Distributor<input id=dis list=opts required disabled placeholder="Cari distributor…" autocomplete=off><datalist id=opts></datalist></label>
+<label>Nama toko<input required id=shop maxlength=100 placeholder="Tulis Nama Toko..."></label>
+<label>Provinsi<select id=prov required><option value="">Pilih provinsi</option></select></label>
+<label>Kota / Kabupaten<select id=city required disabled><option value="">Pilih provinsi dahulu</option></select></label>
+<label>Alamat detail <small>(opsional)</small><input id=addr maxlength=180 placeholder="Jalan, nomor, atau kecamatan"></label></div>
+<div class=row><small>Distributor 45% · Nama toko 45% · Lokasi 10%<br><span id=split>Provinsi 2,86 · Kota 7,14 poin</span></small><div><button type=reset>Reset</button> <button type=submit id=go disabled>Cek ST ID</button></div></div></form>
+<section><div class="row head"><h2>Hasil pencarian</h2><small id=status aria-live=polite>20 rekomendasi</small></div>
+<div class=scroll><table><thead><tr><th>Rank</th><th>ST ID</th><th>Store Name</th><th>Distributor SKT</th><th>Distributor G2G</th><th>Provinsi</th><th>Kota / Kabupaten</th><th>Alamat ST</th><th>L3M SKT</th><th>L3M G2G</th><th>Match Score</th><th>SO ID Terdaftar</th><th>Registrasi SO</th></tr></thead><tbody id=results></tbody></table></div><p id=empty>Isi formulir untuk mencari ST ID.</p></section>
+<details><summary>Glossary</summary>
+<div class="guide">
+<h3>Cara membaca skor</h3>
+<p><strong>Match Score</strong> menunjukkan seberapa mirip data toko dengan informasi yang Anda masukkan. Semakin tinggi skornya, semakin mirip datanya. Periksa kembali nama, alamat, dan distributor sebelum memakai ST ID.</p>
+<p><strong>Rank</strong> mengurutkan hingga 20 rekomendasi dari skor tertinggi. <strong>L3M</strong> adalah nilai transaksi Sell Through selama tiga bulan terakhir. Nilai ini tidak memengaruhi skor atau peringkat.</p>
+<h3>Cara sistem mencocokkan nama toko</h3>
+<p>Sistem menyeragamkan huruf, spasi, tanda baca, dan singkatan umum. Kemudian sistem membandingkan karakter dan kata agar nama yang salah ketik atau berbeda nomor cabang tetap bisa ditemukan.</p>
+<p><strong>Contoh pencarian LIVI</strong> · Persentase berikut hanya mengukur kemiripan nama, sebelum distributor dan alamat ikut dihitung.</p>
+<div class="rules">
+<div><strong>Nama sama · 100%</strong><p>LIVI cocok sepenuhnya dengan nama yang dicari.</p></div>
+<div><strong>Kata utuh · 95%</strong><p>CV. <strong>Livi</strong> Beauty House memuat kata LIVI secara utuh. Kata tambahan tidak menghalangi kecocokan ini.</p></div>
+<div><strong>Bagian kata · 85%</strong><p><strong>Livi</strong>na Beauty memuat LIVI di awal kata. Sistem juga mengenali kecocokan di akhir kata.</p></div>
+<div><strong>Karakter mirip</strong><p>VIVI mendapat 75% dan OLIVE 60%. Keduanya memiliki beberapa huruf yang sama dengan LIVI.</p></div>
+</div>
+<p>Untuk mendapat bonus kata utuh, semua kata kunci harus ditemukan dan setidaknya satu harus memiliki 3 karakter atau lebih. Bonus bagian kata membutuhkan minimal 4 karakter. Kata umum seperti CV, PT, TOKO, BEAUTY, dan COSMETIC serta angka saja tidak memicu bonus.</p>
+<h3>Cara menghitung Match Score</h3>
+<div class="rules">
+<div><strong>BU yang dipilih</strong><p>Distributor harus sama dan kemiripan nama minimal 45%. Distributor yang cocok menyumbang 45 poin.</p><div class="formula">45 poin + (45% × skor nama) + (10% × skor lokasi)</div></div>
+<div><strong>Cross BU</strong><p>Toko hanya terdaftar di BU lain dan kemiripan nama minimal 70%. Distributor tidak masuk perhitungan.</p><div class="formula">(81,82% × skor nama) + (18,18% × skor lokasi)</div></div>
+</div>
+<h3>Bagaimana 10 poin lokasi dibagi?</h3>
+<p><strong>Dengan alamat detail</strong>, provinsi bernilai 2 poin, kota atau kabupaten 5 poin, dan kemiripan alamat hingga 3 poin.</p>
+<p><strong>Tanpa alamat detail</strong>, bobot dibagi sesuai rasio 2 banding 5. Provinsi menyumbang sekitar 2,86 poin dan kota atau kabupaten 7,14 poin. Keduanya wajib dipilih. Kota dihitung bersama provinsinya. Lokasi berbeda atau kosong di data ST tidak menggugurkan toko.</p>
+<p>Untuk Cross BU, poin nama dan lokasi dijumlahkan lalu dibagi 55 dan dikalikan 100.</p>
+<p><strong>Contoh LIVI</strong> · Pilih Kalimantan Selatan dan Kota Banjarmasin. Dengan distributor yang sesuai dan alamat detail kosong, CV. Livi Beauty House mendapat 45 poin distributor, 42,75 poin nama, dan 10 poin lokasi.</p>
+<div class="formula">45 + 42,75 + 10 = 97,75% · Tampil sebagai 97,8% di tabel</div>
+</div></details></main>
+<script>
+(()=>{const html='';const endpoint='https://script.google.com/macros/s/AKfycbwJZ6RY6F1UR7x7sGxUEoZpGw2uN4ApgQBSg7uEfuZnL5HQIqGTIBR8cTEVQ108MnKT/exec'
+let directory,teamDirectory,teamLoading=null
+const headers={'x-data-source':'apps-script','cache-control':'no-store','x-robots-tag':'noindex, nofollow','referrer-policy':'no-referrer'}
+const worker={async fetch(req){
+ const path=new URL(req.url).pathname
+ if(path==='/'&&req.method==='GET')return new Response(html,{headers:{...headers,'content-type':'text/html;charset=utf-8'}})
+ if(path!=='/api'||req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return new Response(null,{status:404})
+ try{
+ const body=await req.text()
+ if(body.length>8192)return new Response(null,{status:400})
+ const q=JSON.parse(body)
+ if(q&&q.submitSO===true){
+  const x=q.data
+  if(!x||typeof x!=='object'||Array.isArray(x)||Object.values(x).some(v=>typeof v!=='string'))return Response.json({error:'invalid'},{status:400,headers})
+  const response=await fetch(endpoint,{method:'POST',body:JSON.stringify({submitSO:true,data:x}),redirect:'follow'})
+  if(!response.ok)throw Error('upstream')
+  const r=await response.json()
+  if(r.ok===true&&typeof r.so==='string')return Response.json({ok:true,so:r.so,requestId:r.requestId},{headers})
+  const status={invalid:400,duplicate:409,limit:409,busy:503}[r.error]||502
+  return Response.json({error:typeof r.error==='string'?r.error:'write'},{status,headers})
+ }
+ if(body.length>1024)return new Response(null,{status:400})
+ if(q.team===true){
+  if(![0,1].includes(q.b)||typeof q.d!=='string'||!q.d.trim())return new Response(null,{status:400})
+  if(!teamDirectory||Date.now()-teamDirectory.time>=300000){
+   teamLoading??=(async()=>{
+    const response=await fetch(endpoint,{method:'POST',body:JSON.stringify({teamDirectory:true}),redirect:'follow'})
+    const x=await response.json()
+    if(!response.ok||!x.teams||!x.data||!Number.isFinite(x.time))throw Error('directory')
+    teamDirectory=x
+   })().finally(()=>{teamLoading=null})
+   await teamLoading
+  }
+  const i=teamDirectory.data[q.b].indexOf(q.d)
+  if(i<0)return new Response(null,{status:400})
+  const [asm,aom,distID,regions=[]]=teamDirectory.teams[q.b][i]
+  return Response.json({asm,aom,distID,regions},{headers})
+ }
+ const search=Object.keys(q).length>0
+ if(search&&(![0,1].includes(q.b)||typeof q.d!=='string'||typeof q.n!=='string'||!q.n.trim()||q.n.length>100||typeof q.a!=='string'||q.a.length>180))return new Response(null,{status:400})
+ if(!search&&directory&&Date.now()-directory.time<300000)return Response.json(directory,{headers})
+ if(search&&[q.p,q.city].some(v=>typeof v!=='string'||!v.trim()||v.length>150))return new Response(null,{status:400})
+ const result=await fetch(endpoint,{method:'POST',body:JSON.stringify(search?{b:q.b,d:q.d,n:q.n,a:q.a,p:q.p,city:q.city}:{}),redirect:'follow'})
+ if(!result.ok)throw Error('upstream')
+ const x=await result.json()
+ if(x.error==='input')return new Response(null,{status:400})
+ if(!Number.isInteger(x.count)||!Number.isFinite(x.time)||!Array.isArray(x.data)||(search?x.data.length>20:x.data.length!==2))throw Error('schema')
+ if(!search&&!x.locations?.length)throw Error('locations')
+ const payload={count:x.count,time:x.time,data:x.data,locations:x.locations}
+ if(!search)directory=payload
+ return Response.json(payload,{headers})
+ }catch{return new Response(null,{status:503})}
+}}
+
+
+
+const send=window.fetch.bind(window)
+window.fetch=(u,o)=>u==='/api'?worker.fetch(new Request(location.origin+'/api',o)):send(u,o)
+setTimeout(()=>fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({team:true,b:0,d:'-'})}).catch(()=>{}),1500)
+})()
+</script>
+<script>
+const $=id=>document.getElementById(id);let lists,seq=0
+function fail(e){$('empty').hidden=false;$('empty').textContent=e.message;$('go').disabled=!lists;$('status').textContent='Terjadi kesalahan'}
+function distLabel(v){return /^(?:-|0|n\/a|#n\/a|null)?$/i.test(String(v??'').trim())?'—':v}
+function clearView(){seq++;$('results').replaceChildren();$('empty').hidden=false;$('empty').textContent='Isi formulir untuk mencari ST ID.';$('status').textContent='20 rekomendasi';$('go').disabled=!lists||!$('bu').value}
+function change(){clearView();$('dis').value='';$('dis').disabled=$('go').disabled;$('opts').replaceChildren(...((lists||[])[$('bu').value]||[]).map(x=>new Option(x,x)))}
+let locations=new Map()
+function cities(){
+ const values=locations.get($('prov').value)||[]
+ $('city').replaceChildren(new Option(values.length?'Pilih kota / kabupaten':'Pilih provinsi dahulu',''),...values.map(v=>new Option(v,v)))
+ $('city').disabled=!values.length
+ clearView()
+}
+function split(){ $('split').textContent=/[a-z0-9]/i.test($('addr').value)?'Provinsi 2 · Kota 5 · Alamat hingga 3 poin':'Provinsi 2,86 · Kota 7,14 poin' }
+$('prov').onchange=cities;$('addr').oninput=split
+$('bu').onchange=change;$('f').onreset=()=>setTimeout(()=>{change();cities();split()});$('f').oninput=clearView
+function ready(x){lists=x;extraLocations();change()}
+function extraLocations(){
+ $('prov').replaceChildren(new Option('Pilih provinsi',''),...Array.from(locations.keys(),v=>new Option(v,v)))
+ cities()
+}
+$('f').onsubmit=e=>{
+e.preventDefault();clearView();const q={b:+$('bu').value,d:$('dis').value.trim(),n:$('shop').value,a:$('addr').value},s=seq
+q.d=lists[q.b].find(x=>x.toLowerCase()===q.d.toLowerCase())
+q.p=$('prov').value;q.city=$('city').value
+if(!locations.get(q.p)?.includes(q.city))return fail(Error('Pilih provinsi dan kota atau kabupaten.'))
+if(!q.d)return fail(Error('Pilih distributor dari daftar.'))
+$('go').disabled=true;$('status').textContent='Mencari di Google Sheets… Mohon tunggu.';$('empty').hidden=true
+run(q,data=>{
+if(seq!==s)return
+$('go').disabled=false;$('status').textContent=data.length+' rekomendasi';$('empty').hidden=!!data.length;$('empty').textContent='Tidak ada rekomendasi yang cocok.'
+data.forEach(({r,cross,name,ad,score},j)=>{
+let tr=$('results').insertRow()
+;[j+1,r[0],r[1],distLabel(r[3]),distLabel(r[4]),r[7],r[8],r[2],money(r[5]),money(r[6])].forEach(x=>tr.insertCell().textContent=x||'—')
+const matchBU=(cross?'Cross BU · ':'')+['SKT','G2G'][cross?1-q.b:q.b]
+let el=document.createElement('b');el.textContent=score.toFixed(1)+'%';el.title='Nama '+Math.round(name*100)+'% · Lokasi '+Math.round(ad*100)+'%';tr.insertCell().append(el);tr.insertCell().textContent=r[9]||"—";addPick(tr,r,matchBU)
+Array.from(tr.cells).forEach((cell,i)=>cell.dataset.label=tr.closest('table').tHead.rows[0].cells[i].textContent)
+});fitResults()},e=>{if(s===seq)fail(e)})}
+function fitResults(){
+ const box=$('results').closest('.scroll'),table=box.querySelector('table')
+ if(!box.clientWidth)return
+ box.classList.remove('stacked')
+ const cells=Array.from($('results').querySelectorAll('td'))
+ cells.forEach(c=>c.classList.remove('wide'))
+ if(table.offsetWidth>box.clientWidth)box.classList.add('stacked')
+ if(getComputedStyle(table).display==='block'){
+  const wide=cells.filter(c=>c.scrollWidth>c.clientWidth+1)
+  wide.forEach(c=>c.classList.add('wide'))
+ }
+}
+window.addEventListener('resize',fitResults)
+
+function money(s){return s&&Number.isFinite(Number(s))?Number(s).toLocaleString('id-ID'):s}
+async function api(q){
+ const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q)})
+ if(!res.ok)throw Error(res.status===400?'Periksa nama toko dan distributor, lalu coba lagi.':'Data Google Sheets belum tersedia. Muat ulang halaman.')
+ const x=await res.json()
+ if(x.locations)locations=new Map(x.locations)
+ $('mode').textContent=x.count.toLocaleString('id-ID')+' toko · Dibaca '+new Date(x.time).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB'
+ return x.data
+}
+function run(q,ok,bad){api(q).then(ok).catch(bad)}
+api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
+</script><style>
+#reg{width:min(940px,96vw);max-height:92dvh;border:0;padding:0;border-radius:16px;color:#152941;box-shadow:0 24px 80px #102c4740}
+#reg::backdrop{background:#0b223aad}body:has(#reg[open]){overflow:hidden}
+#reg form{border:0;margin:0;padding:0;box-shadow:none}
+#reg .top,#reg .foot{position:sticky;top:0;background:white;padding:16px 24px;border-bottom:1px solid #dae3eb;z-index:1}
+#reg .foot{bottom:0;top:auto;border-top:1px solid #dae3eb;border-bottom:0}
+#reg .inside{padding:18px 24px}#reg h3{font-size:16px;margin:18px 0 10px}
+#reg .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#reg .wide{grid-column:span 2}#reg input[readonly]{background:#f3f6fa;color:#364d63}
+#reg .note{background:#fff5df;color:#744600;padding:12px 16px;border-radius:9px;font-size:14px}
+#reg .error{color:#a63327;font-size:14px}#reg .done{padding:32px}#reg h2{overflow-wrap:anywhere}
+.pick{padding:7px 14px;background:#006e60;color:white;border:0}
+#reg button:hover,.pick:hover{filter:brightness(.93)}
+#reg .history{padding:12px 0;border-bottom:1px solid #dae3eb;overflow-wrap:anywhere}
+#reg .history small{display:block}
+@media(max-width:670px){#reg .fields{grid-template-columns:1fr}#reg .wide{grid-column:auto}#reg .top,#reg .foot,#reg .inside{padding:12px 14px}#reg .top{position:static}#reg .foot{gap:8px}#reg button{font-size:14px}}
+
+#reg [hidden]{display:none!important}
+#reg .stcard{margin:14px 0;padding:14px 16px;background:#f2f6fa;border-radius:10px;overflow-wrap:anywhere}
+#reg .stcard strong,#reg .stcard small,#reg .soentry small{display:block}
+#reg .soentry,#reg .sohead{display:grid;grid-template-columns:minmax(0,1fr) 95px 95px 155px;gap:10px;align-items:center;border-bottom:1px solid #e2e9ef;padding:13px 6px;font-size:14px;overflow-wrap:anywhere}
+#reg .sohead{color:#52667b;font-size:12px;font-weight:600;padding-bottom:7px}
+#reg .flag{font-size:12px;background:#eff3f7;color:#52667b;border-radius:6px;padding:5px;text-align:center}
+#reg .yes{background:#dff5eb;color:#00634f}
+#reg .soentry button,#reg #newSO{font-size:13px;padding:10px 12px}
+#reg .soentry .muted{color:#53697b;text-align:center;font-size:13px}
+#reg #dup{grid-column:1/-1}#reg h2{font-size:20px;margin:0}
+#reg .soentry b{font-size:15px}
+#reg .flag em{display:none;font-style:normal}
+#reg #overview{padding-bottom:24px}
+@media(max-width:670px){#reg .sohead{display:none}#reg .soentry{grid-template-columns:1fr 1fr;gap:8px}#reg .soentry>div,#reg .soentry button,#reg .muted{grid-column:1/-1}#reg .flag em{display:inline}#reg .top h2{font-size:17px;max-width:70%}}
+</style>
+<dialog id="reg" aria-labelledby="regTitle">
+<div class="row top"><h2 id="regTitle">Registrasi SO ID</h2><button type="button" id="exitReg">Tutup</button></div>
+<div id="overview" class="inside" hidden>
+<p class="note">Status SKT dan G2G masih contoh. Pengajuan yang disimpan masuk ke spreadsheet ST ID vs SO ID Database.</p>
+<div class="stcard"><small id="contextBU"></small><strong id="stSummary"></strong><small id="stGeo"></small></div>
+<div class="row"><h3>Daftar SO ID</h3><button type="button" class="pick" id="newSO">+ Buat SO ID Baru</button></div>
+<p id="instructions"></p>
+<div class="sohead"><span>SO ID Name / SO ID</span><span>SKT</span><span>G2G</span><span>Aksi</span></div>
+<div id="soList"></div>
+<p id="listError" class="error" role="alert"></p>
+<small>Nomor bertanda simulasi hanya digunakan untuk uji coba. Cabang contoh bukan data toko aktual.</small>
+</div>
+<form id="soForm" autocomplete="off">
+<div class="inside">
+<p class="note">Pengajuan dikirim ke spreadsheet ST ID vs SO ID Database dengan status Not Registered Yet. PM, TL dan BA masih data contoh.</p>
+<h3>Referensi ST · <span id="originBU"></span></h3>
+<div class="fields">
+<label>ST ID<input name="st" readonly></label>
+<label class="wide">ST Name<input name="store" readonly></label>
+<label style="grid-column:1/-1">Store Address (ST ID)<input name="address" readonly></label>
+</div>
+<h3>Lokasi dan identitas SO</h3>
+<div class="fields">
+<label><span id="numberTitle">Rekomendasi SO ID</span><input name="so" readonly></label>
+<label class="wide">SO ID Name<input name="soName" required maxlength="120" placeholder="Tulis nama toko SO"></label>
+<div id="dup" class="note" role="status" hidden></div>
+<label>Provinsi SO<select name="province" required></select></label>
+<label class="wide">Kota / Kabupaten SO<select name="city" required></select></label>
+<label style="grid-column:1/-1">Alamat toko SO<input name="soAddress" required maxlength="300" placeholder="Alamat cabang SO"></label>
+<label>Channel<select name="channel" required></select></label>
+<label class="wide">Gmap Link (opsional)<input type="url" name="maps" placeholder="https://maps.app.goo.gl/…"></label>
+</div>
+<small id="soHint"></small>
+<h3>Distributor dan tim · <span id="distBU"></span></h3>
+<div class="fields">
+<label class="wide">Distributor Name<input name="distributor" list="opts" placeholder="Cari dan pilih ulang distributor" required></label>
+<label>Distributor ID<input name="distID" readonly></label>
+<label>Region<select name="region" required></select></label>
+<label>ASM<input name="asm" readonly></label>
+<label>AOM<input name="aom" readonly></label>
+<div style="grid-column:1/-1"><small role="status" id="teamStatus"></small> <button type="button" id="retryTeam" hidden>Coba lagi</button></div>
+<label>PM<select name="pm" required></select></label>
+<label>TL (Name)<select name="tl" required></select></label>
+<label>BA Name<select name="baName" required></select></label>
+<label>BA ID<input name="ba" readonly></label>
+</div>
+</div>
+<div class="row foot"><button type="button" id="backReg">Kembali ke daftar SO</button><span class="error" role="alert" id="regError"></span><button type="submit" id="saveSO">Kirim pengajuan</button></div>
+</form>
+<div id="receipt" class="done" hidden><b>Pengajuan terkirim</b><h2 id="savedID"></h2><p id="savedName"></p><p>Data sudah masuk ke spreadsheet ST ID vs SO ID Database dan menunggu diproses di Trec.</p><br><div class="row"><button id="again">Lihat daftar SO</button><button id="showHistory">Lihat riwayat</button></div></div>
+<div id="records" class="inside" hidden><p class="note">Riwayat pengajuan dari browser ini · Data lengkap ada di spreadsheet ST ID vs SO ID Database</p><div id="recordList"></div></div>
+</dialog>
+<script>
+(()=>{
+const by=id=>document.getElementById(id),modal=by('reg'),form=by('soForm'),field=n=>form.elements.namedItem(n)
+const teams=[]
+for(let i=0;i<16;i++)teams.push({tl:['Ayu','Dimas','Citra','Sari','Nana','Yoga','Indah','Tia'][i>>1],ba:'BA-D'+(101+i),baName:['Arum','Bella','Caca','Dita','Eva','Fitri','Gita','Hana','Ira','Jihan','Kiki','Lia','Maya','Nina','Oki','Putri'][i]+' Demo'})
+const levels=['tl','baName'],bucket='st-checker.mock.so.v1'
+let selected,busy=false,existing=null,requestId=''
+const units=['SKT','G2G'],unitName=()=>units[unit]
+const cleanName=v=>v.toLowerCase().replace(/[^a-z0-9]/g,'')
+function similar(a,b){
+ a=cleanName(a);b=cleanName(b)
+ if(!a||!b)return false
+ if(a===b)return true
+ const row=Array.from({length:b.length+1},(_,i)=>i)
+ for(let i=1;i<=a.length;i++){let prev=row[0];row[0]=i
+ for(let j=1;j<=b.length;j++){let old=row[j];row[j]=Math.min(old+1,row[j-1]+1,prev+(a[i-1]!==b[j-1]));prev=old}}
+ return row[b.length]<=Math.max(a.length,b.length)*.2
+}
+function catalog(r,rows){
+ const st=r[0],map=new Map(),used=new Set(rows.filter(x=>x.st===st).map(x=>x.so))
+ const raw=String(r[9]||'').split(/[\n;|]+/).map(x=>x.trim()).filter(x=>x&&!/^(?:-|0|#N\/A|N\/A)$/i.test(x))
+ const names=raw.map(x=>{const suffix=x.startsWith(st+'-')?x.slice(st.length+1):x,match=x.startsWith(st+'-')&&suffix.match(/^(\d{4})(?:$|[\s:–-]+)(.*)$/)
+ return {so:match?st+'-'+match[1]:'',soName:match?match[2]||x:suffix,source:'NOO'}})
+ const saved=rows.filter(x=>x.st===st)
+ for(const x of names)if(x.so)used.add(x.so)
+ for(let i=names.length;i<3;i++)names.push({soName:r[1]+' · Cabang '+(i+1),source:'Cabang contoh'})
+ let n=1
+ names.forEach((x,i)=>{
+ const old=saved.find(y=>y.seed===x.source+'|'+x.soName)
+ if(!x.so&&old)x.so=old.so
+ x.seed=x.source+'|'+x.soName
+ x.mock=!raw.some(v=>v.startsWith(x.so)&&x.so)
+ if(!x.so){while(used.has(st+'-'+String(n).padStart(4,'0')))n++
+ x.so=st+'-'+String(n++).padStart(4,'0');used.add(x.so)}
+ if(!map.has(x.so))map.set(x.so,{...x,st,bus:new Set([['G2G'],['SKT'],units][i%3])})
+ })
+ for(const x of saved){
+ const prev=map.get(x.so),bus=prev?.bus||new Set()
+ bus.add(x.bu);map.set(x.so,{...prev,...x,bus,source:prev?.source||'Pengajuan',mock:prev?.mock??true})
+ }
+ return [...map.values()]
+}
+function el(tag,txt,cls){const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e}
+function overview(){
+ request++;existing=null
+ const [r,origin]=selected,B=unitName()
+ by('contextBU').textContent='BU registrasi · '+B+'    /    Referensi ST · '+origin
+ by('stSummary').textContent=r[0]+' · '+r[1]
+ by('stGeo').textContent=[r[10],r[7],r[8],r[2]].filter(Boolean).join(' · ')
+ by('instructions').textContent='Sudah ada cabang yang sesuai? Gunakan SO ID tersebut untuk mapping ke '+B+'.'
+ const box=by('soList');box.replaceChildren();by('listError').textContent=''
+ by('newSO').disabled=false
+ try{for(const x of catalog(r,read())){
+ const row=el('div','','soentry'),info=el('div','')
+ info.append(el('b',x.soName),el('small',x.so+' · '+x.source+(x.mock?' · Nomor simulasi':'')))
+ row.append(info)
+ for(const b of units){const yes=x.bus.has(b),flag=el('span',yes?'Terhubung':'Belum','flag'+(yes?' yes':''));flag.prepend(el('em',b+' · '));row.append(flag)}
+ if(x.bus.has(B))row.append(el('span','Sudah di '+B,'muted'))
+ else{const btn=el('button','Mapping ke '+B);btn.type='button';btn.onclick=()=>registration(r,origin,x);row.append(btn)}
+ box.append(row)
+ }}catch{by('listError').textContent='Riwayat tidak dapat dibaca. Periksa penyimpanan browser.';by('newSO').disabled=true}
+ show('overview','Registrasi & Mapping SO ID · '+B)
+}
+by('newSO').onclick=()=>registration(...selected)
+
+function options(n,values){
+ const o=new Option('Pilih '+({tl:'TL',baName:'BA Name',province:'provinsi SO',city:'kota / kabupaten SO',region:'Region',channel:'channel'}[n]||n.toUpperCase()),'')
+ field(n).replaceChildren(o,...[...new Set(values)].map(v=>new Option(v,v)))
+}
+function cascade(start){
+ let pool=teams
+ levels.forEach((n,j)=>{
+ if(j>=start){options(n,pool.map(t=>t[n]));field(n).disabled=!pool.length}
+ pool=pool.filter(t=>t[n]===field(n).value)
+ })
+ field('ba').value=pool[0]?.ba||''
+}
+levels.forEach((n,i)=>field(n).onchange=()=>cascade(i+1))
+let request=0,loaded='',unit
+const dist=field('distributor'),auto=['asm','aom','distID']
+function setRegions(values){
+ const f=field('region')
+ options('region',values)
+ f.value=''
+ if(values.length===1)f.replaceChildren(new Option(values[0],values[0],true,true))
+ f.disabled=!values.length
+}
+function updateCities(){
+ const cities=locations.get(field('province').value)||[]
+ options('city',cities);field('city').disabled=!cities.length
+}
+field('province').onchange=updateCities
+function resetTeam(){
+ setRegions([])
+ request++;loaded='';by('retryTeam').hidden=true;by('saveSO').disabled=true
+ auto.forEach(n=>field(n).value='')
+ by('teamStatus').textContent='Pilih distributor untuk memuat Region, ASM dan AOM.'
+}
+async function loadTeam(){
+ resetTeam()
+ const current=request,d=lists[unit].find(v=>v===dist.value.trim())||lists[unit].find(v=>v.toLowerCase()===dist.value.trim().toLowerCase())
+ dist.setCustomValidity(d?'':'Pilih distributor dari daftar.')
+ if(!d)return
+ dist.value=d
+ by('teamStatus').textContent='Memuat data distributor dari Google Sheets…'
+ try{
+ const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({team:true,b:unit,d})})
+ if(!res.ok)throw Error()
+ const team=await res.json()
+ if(current!==request)return
+ if(auto.some(n=>typeof team[n]!=='string'))throw Error()
+ auto.forEach(n=>field(n).value=team[n])
+ const missing=auto.filter(n=>!team[n]).map(n=>n==='distID'?'Distributor ID':n.toUpperCase())
+ by('teamStatus').textContent=missing.length?missing.join(', ')+' belum tersedia. Pengajuan tetap bisa dikirim.':'Data distributor terisi otomatis.'
+ if(!Array.isArray(team.regions)||!team.regions.length){
+ by('teamStatus').textContent='Region distributor belum tersedia di NOO. Periksa pilihan atau coba lagi.'
+ by('retryTeam').hidden=false;return
+ }
+ setRegions(team.regions)
+ by('teamStatus').textContent+=team.regions.length>1?' Pilih salah satu Region distributor.':' Region terisi otomatis.'
+ loaded=d;by('saveSO').disabled=false
+ }catch{
+ if(current!==request)return
+ by('teamStatus').textContent='Data distributor gagal dimuat.'
+ by('retryTeam').hidden=false
+ }
+}
+dist.oninput=loadTeam
+by('retryTeam').onclick=loadTeam
+function read(){return JSON.parse(localStorage.getItem(bucket)||'[]')}
+function next(rows,st){
+ const max=rows.reduce((m,x)=>x.st===st?Math.max(m,Number(x.so.slice(st.length+1))):m,0)
+ if(!Number.isInteger(max)||max>=9999)throw Error('limit')
+ return st+'-'+String(max+1).padStart(4,'0')
+}
+function show(id,title){
+ for(const n of ['overview','soForm','receipt','records'])by(n).hidden=n!==id
+ by('regTitle').textContent=title
+ if(!modal.open)modal.showModal()
+ modal.scrollTop=0
+}
+function registration(r,bu,item=null){
+ existing=item
+ selected=[r,bu];form.reset();by('regError').textContent=''
+ unit=Number(by('bu').value);by('distBU').textContent=['SKT','G2G'][unit];resetTeam()
+ for(const x of form.elements)x.setCustomValidity?.('')
+ const values={st:r[0],store:r[1],address:r[2]||''}
+ Object.entries(values).forEach(([n,v])=>field(n).value=v)
+ by('originBU').textContent=bu
+ options('channel',['MT','MTI','GT'])
+ options('pm',['Alya · Demo','Rama · Demo','Nadia · Demo'])
+ options('province',[...locations.keys()])
+ if(item?.soLocation)field('province').value=item.province
+ updateCities()
+ if(item?.soLocation)field('city').value=item.city
+ by('numberTitle').textContent=item?'SO ID existing':'Rekomendasi SO ID'
+ cascade(0)
+ const B=unitName()
+ for(const n of ['soName','maps','soAddress']){
+ const f=field(n);f.readOnly=!!item&&(n==='soName'||!!item[n]);f.value=item?.[n]||'';f.placeholder=f.readOnly?'Belum tersedia di master SO':({soName:'Tulis nama toko SO',maps:'https://maps.app.goo.gl/…',soAddress:'Alamat cabang SO'})[n]
+ }
+ by('dup').hidden=true
+ try{field('so').value=item?item.so:next(catalog(r,read()),r[0])}catch{by('regError').textContent='Nomor tidak tersedia.'}
+ by('soHint').textContent=item?'Identitas SO tetap sama. Lengkapi data operasional '+B+'.':'Nomor ini rekomendasi untuk Trec. SO ID final ditentukan di Trec.'
+ by('saveSO').textContent=item?'Simpan Mapping':'Buat SO ID'
+ requestId=crypto.randomUUID()
+ show('soForm',(item?'Mapping ke ':'Buat SO ID · ')+B)
+}
+window.addPick=(tr,r,bu)=>{
+ const btn=document.createElement('button');btn.type='button';btn.className='pick';btn.textContent='Pilih'
+ btn.setAttribute('aria-label','Pilih '+r[0]+' '+r[1]);btn.onclick=()=>{selected=[r,bu];unit=Number(by('bu').value);overview()}
+ tr.insertCell().append(btn)
+}
+function historyView(){
+ const box=by('recordList');box.replaceChildren()
+ try{
+ const rows=read().reverse()
+ if(!rows.length)box.textContent='Belum ada pengajuan dari browser ini.'
+ for(const item of rows){
+ const line=document.createElement('div');line.className='history'
+ line.textContent=item.so+' · '+item.soName
+ const detail=document.createElement('small');detail.textContent=[item.action||'Registrasi',item.bu,item.store,item.distributor,item.region,item.pm,item.tl,item.ba,item.channel,item.status,item.date?new Date(item.date).toLocaleDateString('id-ID'):null].filter(Boolean).join(' · ')
+ line.append(detail);box.append(line)
+ }
+ }catch{box.textContent='Riwayat tidak dapat dibaca.'}
+ show('records','Riwayat pengajuan')
+}
+by('historySO').onclick=by('showHistory').onclick=historyView
+by('again').onclick=by('backReg').onclick=overview
+by('exitReg').onclick=()=>modal.close()
+modal.oncancel=e=>{if(busy)e.preventDefault()}
+field('maps').oninput=()=>field('maps').setCustomValidity('')
+field('soName').oninput=()=>{
+ const f=field('soName'),warning=by('dup');f.setCustomValidity('')
+ const hits=catalog(selected[0],read()).filter(x=>similar(f.value,x.soName))
+ warning.hidden=!hits.length
+ warning.textContent='Nama mirip dengan '+hits.map(x=>x.soName+' ('+x.so+')').join(', ')+'. Periksa daftar SO sebelum melanjutkan.'
+ if(hits.some(x=>cleanName(x.soName)===cleanName(f.value)))f.setCustomValidity('Nama sudah ada. Kembali ke daftar SO untuk mapping.')
+}
+form.onsubmit=async e=>{
+ e.preventDefault();if(busy)return
+ if(!loaded||loaded!==dist.value)return
+ const data=Object.fromEntries(new FormData(form))
+ data.soName=data.soName.trim()
+ if(!data.soName)field('soName').setCustomValidity('Masukkan nama toko SO.')
+ if(data.maps.trim()){
+ let u;try{u=new URL(data.maps)}catch{field('maps').setCustomValidity('Periksa tautan Google Maps.');form.reportValidity();return}
+ if(u.protocol!=='https:'||!(['maps.app.goo.gl','maps.google.com','maps.google.co.id'].includes(u.hostname)&&u.pathname.length>1||['google.com','www.google.com','google.co.id','www.google.co.id','goo.gl'].includes(u.hostname)&&/^\/maps(\/|$)/.test(u.pathname)))field('maps').setCustomValidity('Masukkan tautan HTTPS Google Maps.')
+ }
+ if(!form.reportValidity())return
+ if(!data.region||!locations.get(data.province)?.includes(data.city)){by('regError').textContent='Lengkapi lokasi SO dan Region distributor.';return}
+ if(Object.entries(data).some(([n,x])=>![...auto,'maps','address'].includes(n)&&!x.trim())){by('regError').textContent='Lengkapi semua kolom.';return}
+ busy=true;by('saveSO').disabled=true;by('regError').textContent='Mengirim ke spreadsheet…'
+ try{
+ const rows=read(),all=catalog(selected[0],rows)
+ data.soLocation=true;data.date=new Date().toISOString();data.status='Not Registered Yet'
+ data.bu=unitName();data.stBU=selected[1];data.action=existing?'Mapping':'Registrasi'
+ if(existing){
+ const current=all.find(x=>x.so===existing.so)
+ if(!current||current.bus.has(data.bu)||current.soName!==existing.soName)throw Error('mapped')
+ data.so=current.so;data.soName=current.soName;data.seed=current.seed
+ }else{
+ if(!cleanName(data.soName)||all.some(x=>cleanName(x.soName)===cleanName(data.soName)))throw Error('duplicate')
+ data.so=next(all,data.st)
+ }
+ if(rows.some(x=>x.so===data.so&&(!existing||x.bu===data.bu)))throw Error('mapped')
+ data.requestId=requestId
+ const send={};for(const k of 'region province city distID distributor asm pm aom tl ba baName st store soAddress channel maps so soName requestId bu action'.split(' '))send[k]=String(data[k]??'').trim()
+ let res
+ try{res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({submitSO:true,data:send})})}catch{throw Error('network')}
+ const out=await res.json().catch(()=>({}))
+ if(!res.ok||out.ok!==true)throw Error(out.error||'write')
+ data.so=out.so
+ try{localStorage.setItem(bucket,JSON.stringify([...read(),data]))}catch{}
+ requestId=crypto.randomUUID()
+ by('regError').textContent=''
+ by('savedID').textContent=(existing?'SO ID · ':'Rekomendasi SO ID · ')+data.so;by('savedName').textContent=data.soName+' · '+data.store+' · '+data.status
+ show('receipt',data.action+' SO ID · '+data.bu)
+ }catch(err){by('regError').textContent=({mapped:'Daftar berubah atau BU sudah terhubung. Kembali ke daftar SO.',duplicate:'SO ini sudah pernah diajukan. Periksa nama SO atau gunakan mapping existing.',limit:'Nomor 9999 sudah tercapai.',busy:'Server sedang sibuk. Tunggu sebentar lalu kirim lagi.',invalid:'Ada data yang tidak valid. Periksa kembali isian formulir.',schema:'Struktur spreadsheet berubah. Hubungi admin.',network:'Koneksi terputus. Periksa internet lalu kirim lagi.'})[err.message]||'Gagal menyimpan ke spreadsheet. Coba kirim lagi.'}
+ finally{busy=false;by('saveSO').disabled=false}
+}
+})()
+</script>
+
+
+</html>
