@@ -104,7 +104,7 @@ const worker={async fetch(req){
   if(!response.ok)throw Error('upstream')
   const r=await response.json()
   if(r.ok===true&&typeof r.so==='string')return Response.json({ok:true,so:r.so,requestId:r.requestId},{headers})
-  const status={invalid:400,duplicate:409,mapped:409,limit:409,busy:503}[r.error]||502
+  const status={invalid:400,team:400,duplicate:409,mapped:409,limit:409,busy:503}[r.error]||502
   return Response.json({error:typeof r.error==='string'?r.error:'write'},{status,headers})
  }
  if(body.length>1024)return new Response(null,{status:400})
@@ -122,7 +122,7 @@ const worker={async fetch(req){
   const i=teamDirectory.data[q.b].indexOf(q.d)
   if(i<0)return new Response(null,{status:400})
   const [asm,aom,distID,regions=[]]=teamDirectory.teams[q.b][i]
-  return Response.json({asm,aom,distID,regions},{headers})
+  return Response.json({asm,aom,distID,regions,tim:(teamDirectory.tim||[]).filter(t=>t[0]===['SKT','G2G'][q.b])},{headers})
  }
  const search=Object.keys(q).length>0
  if(search&&(![0,1].includes(q.b)||typeof q.d!=='string'||typeof q.n!=='string'||!q.n.trim()||q.n.length>100||typeof q.a!=='string'||q.a.length>180))return new Response(null,{status:400})
@@ -240,10 +240,12 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 #reg .soentry b{font-size:15px}
 #reg .flag em{display:none;font-style:normal}
 #reg #overview{padding-bottom:24px}
+#reg .bubar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-bottom:4px}#reg .bubar label{display:flex;align-items:center;gap:6px;font-size:15px}#reg .bubar input{width:18px;height:18px;margin:0}
 @media(max-width:670px){#reg .sohead{display:none}#reg .soentry{grid-template-columns:1fr 1fr;gap:8px}#reg .soentry>div,#reg .soentry button,#reg .muted{grid-column:1/-1}#reg .flag em{display:inline}#reg .top h2{font-size:17px;max-width:70%}}
 </style>
 <dialog id="reg" aria-labelledby="regTitle">
 <div class="row top"><h2 id="regTitle">Registrasi SO ID</h2><button type="button" id="exitReg">Tutup</button></div>
+<div id="buBar" class="inside bubar"><b>Business Unit *</b><label><input type="radio" name="regbu" value="0"> SKT</label><label><input type="radio" name="regbu" value="1"> G2G</label><small id="buHint"></small></div>
 <div id="overview" class="inside" hidden>
 <div class="stcard"><small id="contextBU"></small><strong id="stSummary"></strong><small id="stGeo"></small></div>
 <div class="row"><h3>Daftar SO ID</h3><button type="button" class="pick" id="newSO">+ Buat SO ID Baru</button></div>
@@ -254,7 +256,7 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 </div>
 <form id="soForm" autocomplete="off">
 <div class="inside">
-<p class="note">PM, TL dan BA masih data contoh.</p>
+<p class="note" id="demoNote">PM, TL dan BA masih data contoh.</p>
 <h3>Referensi ST · <span id="originBU"></span></h3>
 <div class="fields">
 <label>ST ID<input name="st" readonly></label>
@@ -295,10 +297,13 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 <script>
 (()=>{
 const by=id=>document.getElementById(id),modal=by('reg'),form=by('soForm'),field=n=>form.elements.namedItem(n)
-const teams=[]
-for(let i=0;i<16;i++)teams.push({tl:['Ayu','Dimas','Citra','Sari','Nana','Yoga','Indah','Tia'][i>>1],ba:'BA-D'+(101+i),baName:['Arum','Bella','Caca','Dita','Eva','Fitri','Gita','Hana','Ira','Jihan','Kiki','Lia','Maya','Nina','Oki','Putri'][i]+' Demo'})
-const levels=['tl','baName'],bucket='st-checker.so.v2'
+const demo=[]
+for(let i=0;i<16;i++)demo.push({bu:i<8?'SKT':'G2G',pm:['Alya','Rama','Nadia','Bayu'][i>>2]+' · Demo',tl:['Ayu','Dimas','Citra','Sari','Nana','Yoga','Indah','Tia'][i>>1],ba:'BA-D'+(101+i),baName:['Arum','Bella','Caca','Dita','Eva','Fitri','Gita','Hana','Ira','Jihan','Kiki','Lia','Maya','Nina','Oki','Putri'][i]+' Demo'})
+const levels=['pm','tl','baName'],bucket='st-checker.so.v2'
 let selected,busy=false,existing=null,requestId=''
+const master={},hasMaster=()=>Object.values(master).some(a=>a.length)
+const teamPool=()=>(hasMaster()?master[unitName()]||[]:demo).filter(t=>t.bu===unitName())
+const stBUs=r=>units.filter((b,i)=>!/^(?:-|0|n\/a|#n\/a|null)?$/i.test(String(r[3+i]??'').trim())).join(' & ')||'—'
 const units=['SKT','G2G'],unitName=()=>units[unit]
 const cleanName=v=>v.toLowerCase().replace(/^[a-z]{3,5}\d{5}(?:-[a-z0-9]{1,4})?\s*[-–:]\s*/,'').replace(/[^a-z0-9]/g,'')
 function similar(a,b){
@@ -318,34 +323,36 @@ function catalog(r,rows){
 function el(tag,txt,cls){const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e}
 function overview(){
  request++;existing=null
- const [r,origin]=selected,B=unitName()
- by('contextBU').textContent='BU '+B+' · Referensi ST '+origin
+ const [r]=selected,B=unitName()
+ by('contextBU').textContent='ST terdaftar di '+stBUs(r)
  by('stSummary').textContent=r[0]+' · '+r[1]
  by('stGeo').textContent=[r[10],r[7],r[8],r[2]].filter(Boolean).join(' · ')
- by('instructions').textContent='Cabang sudah ada? Klik Mapping ke '+B+'.'
+ by('instructions').textContent=B?'Cabang sudah ada? Klik Mapping ke '+B+'.':'Pilih Business Unit dulu.'
  const box=by('soList');box.replaceChildren();by('listError').textContent=''
- by('newSO').disabled=false
+ by('newSO').disabled=!B
  try{for(const x of catalog(r,read())){
  const row=el('div','','soentry'),info=el('div','')
  info.append(el('b',x.soName),el('small',x.so+' · '+x.source))
  row.append(info)
  for(const b of units){const yes=x.bus.has(b),flag=el('span',x.text(b),'flag'+(yes?' yes':''));flag.prepend(el('em',b+' · '));row.append(flag)}
- if(x.bus.has(B))row.append(el('span',(x.state[B]===2?'Diajukan ke ':'Sudah di ')+B,'muted'))
+ if(!B)row.append(el('span','—','muted'))
+ else if(x.bus.has(B))row.append(el('span',(x.state[B]===2?'Diajukan ke ':'Sudah di ')+B,'muted'))
  else{const btn=el('button','Mapping ke '+B);btn.type='button';btn.onclick=()=>registration(r,origin,x);row.append(btn)}
  box.append(row)
  }
  if(!box.children.length)box.append(el('p','Belum ada SO ID.','muted'))
  }catch{by('listError').textContent='Riwayat tidak dapat dibaca.';by('newSO').disabled=true}
- show('overview','Registrasi & Mapping SO ID · '+B)
+ show('overview','Registrasi & Mapping SO ID'+(B?' · '+B:''))
 }
 by('newSO').onclick=()=>registration(...selected)
 
 function options(n,values){
- const o=new Option('Pilih '+({tl:'TL',baName:'BA Name',province:'provinsi SO',city:'kota / kabupaten SO',region:'Region',channel:'channel'}[n]||n.toUpperCase()),'')
+ const o=new Option('Pilih '+({pm:'PM',tl:'TL',baName:'BA Name',province:'provinsi SO',city:'kota / kabupaten SO',region:'Region',channel:'channel'}[n]||n.toUpperCase()),'')
  field(n).replaceChildren(o,...[...new Set(values)].map(v=>new Option(v,v)))
 }
 function cascade(start){
- let pool=teams
+ let pool=teamPool()
+ by('demoNote').hidden=hasMaster()
  levels.forEach((n,j)=>{
  if(j>=start){options(n,pool.map(t=>t[n]));field(n).disabled=!pool.length}
  pool=pool.filter(t=>t[n]===field(n).value)
@@ -388,6 +395,7 @@ async function loadTeam(){
  if(current!==request)return
  if(auto.some(n=>typeof team[n]!=='string'))throw Error()
  auto.forEach(n=>field(n).value=team[n])
+ if(Array.isArray(team.tim)&&!master[unitName()]){master[unitName()]=team.tim.map(([bu,pm,tl,ba,baName])=>({bu,pm,tl,ba,baName}));cascade(0)}
  const missing=auto.filter(n=>!team[n]).map(n=>n==='distID'?'Distributor ID':n.toUpperCase())
  by('teamStatus').textContent=(dist.readOnly?'Terisi otomatis dari ST ID.':'Terisi otomatis.')+(missing.length?' '+missing.join(', ')+' kosong.':'')
  if(!Array.isArray(team.regions)||!team.regions.length){
@@ -413,6 +421,7 @@ function next(rows,st){
 }
 function show(id,title){
  for(const n of ['overview','soForm','receipt','records'])by(n).hidden=n!==id
+ by('buBar').hidden=!['overview','soForm'].includes(id)
  by('regTitle').textContent=title
  if(!modal.open)modal.showModal()
  modal.scrollTop=0
@@ -420,13 +429,13 @@ function show(id,title){
 function registration(r,bu,item=null){
  existing=item
  selected=[r,bu];form.reset();by('regError').textContent=''
- unit=Number(by('bu').value);by('distBU').textContent=['SKT','G2G'][unit];resetTeam()
+ if(unit==null)return overview()
+ by('distBU').textContent=unitName();resetTeam()
  for(const x of form.elements)x.setCustomValidity?.('')
  const values={st:r[0],store:r[1],address:r[2]||''}
  Object.entries(values).forEach(([n,v])=>field(n).value=v)
- by('originBU').textContent=bu
+ by('originBU').textContent='terdaftar di '+stBUs(r)
  options('channel',['MT','MTI','GT'])
- options('pm',['Alya · Demo','Rama · Demo','Nadia · Demo'])
  options('province',[...locations.keys()])
  if(item?.soLocation)field('province').value=item.province
  updateCities()
@@ -448,9 +457,20 @@ function registration(r,bu,item=null){
  requestId=crypto.randomUUID()
  show('soForm',(item?'Mapping ke ':'Buat SO ID · ')+B)
 }
+for(const x of document.getElementsByName('regbu'))x.onchange=()=>{
+ if(busy)return
+ unit=Number(x.value)
+ if(by('soForm').hidden)return overview()
+ const B=unitName()
+ if(existing&&existing.bus.has(B)){overview();by('listError').textContent='SO ini sudah di '+B+'.';return}
+ const keep=Object.fromEntries(['soName','province','city','soAddress','channel','maps'].map(n=>[n,field(n).value]))
+ registration(selected[0],selected[1],existing)
+ for(const n of ['soName','soAddress','channel','maps'])if(!field(n).readOnly)field(n).value=keep[n]
+ field('province').value=keep.province;updateCities();field('city').value=keep.city
+}
 window.addPick=(tr,r,bu)=>{
  const btn=document.createElement('button');btn.type='button';btn.className='pick';btn.textContent='Pilih'
- btn.setAttribute('aria-label','Pilih '+r[0]+' '+r[1]);btn.onclick=()=>{selected=[r,bu];unit=Number(by('bu').value);overview()}
+ btn.setAttribute('aria-label','Pilih '+r[0]+' '+r[1]);btn.onclick=()=>{selected=[r,bu];unit=null;for(const x of document.getElementsByName('regbu'))x.checked=false;overview()}
  tr.insertCell().append(btn)
 }
 function historyView(){
@@ -481,6 +501,7 @@ field('soName').oninput=()=>{
 }
 form.onsubmit=async e=>{
  e.preventDefault();if(busy)return
+ if(unit==null){by('regError').textContent='Pilih Business Unit.';return}
  if(!loaded||loaded!==dist.value)return
  const data=Object.fromEntries(new FormData(form))
  data.soName=data.soName.trim()
@@ -517,7 +538,7 @@ form.onsubmit=async e=>{
  by('regError').textContent=''
  by('savedID').textContent=(existing?'SO ID · ':'Rekomendasi SO ID · ')+data.so;by('savedName').textContent=data.soName+' · '+data.store+' · '+data.status
  show('receipt',data.action+' SO ID · '+data.bu)
- }catch(err){by('regError').textContent=({mapped:'SO sudah terhubung ke BU ini.',duplicate:'Sudah pernah diajukan.',limit:'Nomor 9999 sudah tercapai.',busy:'Server sibuk, coba lagi.',invalid:'Data tidak valid.',schema:'Format spreadsheet berubah. Hubungi admin.',network:'Koneksi terputus, coba lagi.'})[err.message]||'Gagal menyimpan, coba lagi.'}
+ }catch(err){by('regError').textContent=({mapped:'SO sudah terhubung ke BU ini.',duplicate:'Sudah pernah diajukan.',limit:'Nomor 9999 sudah tercapai.',busy:'Server sibuk, coba lagi.',invalid:'Data tidak valid.',schema:'Format spreadsheet berubah. Hubungi admin.',network:'Koneksi terputus, coba lagi.',team:'PM, TL atau BA tidak sesuai BU.'})[err.message]||'Gagal menyimpan, coba lagi.'}
  finally{busy=false;by('saveSO').disabled=false}
 }
 })()
