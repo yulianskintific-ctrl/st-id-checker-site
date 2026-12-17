@@ -65,43 +65,25 @@ details{background:white;border:1px solid #dce4ed;border-radius:14px;color:#1529
 #results tr td.wide:nth-child(n){grid-column:1/-1;grid-row:auto;overflow-wrap:break-word}
 </style>
 <header><nav>▥　Customer Operations <span id=mode>Menghubungkan…</span></nav></header>
-<main><h1>ST ID Checker</h1><div class="row"><small>Pilih toko dari hasil pencarian untuk mencoba registrasi atau mapping SO ID.</small><button id="historySO">Riwayat pengajuan</button></div>
+<main><h1>ST ID Checker</h1><div class="row"><small>Cari ST ID, lalu klik Pilih untuk registrasi SO.</small><button id="historySO">Riwayat pengajuan</button></div>
 <form id=f><div class=grid>
 <label>Business Unit<select id=bu required><option value="">Pilih BU</option><option value="0">SKT</option><option value="1">G2G</option></select></label>
 <label>Distributor<input id=dis list=opts required disabled placeholder="Cari distributor…" autocomplete=off><datalist id=opts></datalist></label>
-<label>Nama toko<input required id=shop maxlength=100 placeholder="Tulis Nama Toko..."></label>
+<label>Nama toko<input required id=shop maxlength=100 placeholder="Nama toko"></label>
 <label>Provinsi<select id=prov required><option value="">Pilih provinsi</option></select></label>
 <label>Kota / Kabupaten<select id=city required disabled><option value="">Pilih provinsi dahulu</option></select></label>
-<label>Alamat detail <small>(opsional)</small><input id=addr maxlength=180 placeholder="Jalan, nomor, atau kecamatan"></label></div>
-<div class=row><small>Distributor 45% · Nama toko 45% · Lokasi 10%<br><span id=split>Provinsi 2,86 · Kota 7,14 poin</span></small><div><button type=reset>Reset</button> <button type=submit id=go disabled>Cek ST ID</button></div></div></form>
+<label>Alamat detail <small>(opsional)</small><input id=addr maxlength=180 placeholder="Jalan / kecamatan"></label></div>
+<div class=row style="justify-content:flex-end"><span id=split hidden></span><div><button type=reset>Reset</button> <button type=submit id=go disabled>Cek ST ID</button></div></div></form>
 <section><div class="row head"><h2>Hasil pencarian</h2><small id=status aria-live=polite>20 rekomendasi</small></div>
-<div class=scroll><table><thead><tr><th>Rank</th><th>ST ID</th><th>Store Name</th><th>Distributor SKT</th><th>Distributor G2G</th><th>Provinsi</th><th>Kota / Kabupaten</th><th>Alamat ST</th><th>L3M SKT</th><th>L3M G2G</th><th>Match Score</th><th>SO ID Terdaftar</th><th>Registrasi SO</th></tr></thead><tbody id=results></tbody></table></div><p id=empty>Isi formulir untuk mencari ST ID.</p></section>
+<div class=scroll><table><thead><tr><th>Rank</th><th>ST ID</th><th>Store Name</th><th>Distributor SKT</th><th>Distributor G2G</th><th>Provinsi</th><th>Kota / Kabupaten</th><th>Alamat ST</th><th>L3M SKT</th><th>L3M G2G</th><th>Match Score</th><th>SO ID Terdaftar</th><th>Registrasi SO</th></tr></thead><tbody id=results></tbody></table></div><p id=empty>Belum ada pencarian.</p></section>
 <details><summary>Glossary</summary>
 <div class="guide">
-<h3>Cara membaca skor</h3>
-<p><strong>Match Score</strong> menunjukkan seberapa mirip data toko dengan informasi yang Anda masukkan. Semakin tinggi skornya, semakin mirip datanya. Periksa kembali nama, alamat, dan distributor sebelum memakai ST ID.</p>
-<p><strong>Rank</strong> mengurutkan hingga 20 rekomendasi dari skor tertinggi. <strong>L3M</strong> adalah nilai transaksi Sell Through selama tiga bulan terakhir. Nilai ini tidak memengaruhi skor atau peringkat.</p>
-<h3>Cara sistem mencocokkan nama toko</h3>
-<p>Sistem menyeragamkan huruf, spasi, tanda baca, dan singkatan umum. Kemudian sistem membandingkan karakter dan kata agar nama yang salah ketik atau berbeda nomor cabang tetap bisa ditemukan.</p>
-<p><strong>Contoh pencarian LIVI</strong> · Persentase berikut hanya mengukur kemiripan nama, sebelum distributor dan alamat ikut dihitung.</p>
-<div class="rules">
-<div><strong>Nama sama · 100%</strong><p>LIVI cocok sepenuhnya dengan nama yang dicari.</p></div>
-<div><strong>Kata utuh · 95%</strong><p>CV. <strong>Livi</strong> Beauty House memuat kata LIVI secara utuh. Kata tambahan tidak menghalangi kecocokan ini.</p></div>
-<div><strong>Bagian kata · 85%</strong><p><strong>Livi</strong>na Beauty memuat LIVI di awal kata. Sistem juga mengenali kecocokan di akhir kata.</p></div>
-<div><strong>Karakter mirip</strong><p>VIVI mendapat 75% dan OLIVE 60%. Keduanya memiliki beberapa huruf yang sama dengan LIVI.</p></div>
-</div>
-<p>Untuk mendapat bonus kata utuh, semua kata kunci harus ditemukan dan setidaknya satu harus memiliki 3 karakter atau lebih. Bonus bagian kata membutuhkan minimal 4 karakter. Kata umum seperti CV, PT, TOKO, BEAUTY, dan COSMETIC serta angka saja tidak memicu bonus.</p>
-<h3>Cara menghitung Match Score</h3>
-<div class="rules">
-<div><strong>BU yang dipilih</strong><p>Distributor harus sama dan kemiripan nama minimal 45%. Distributor yang cocok menyumbang 45 poin.</p><div class="formula">45 poin + (45% × skor nama) + (10% × skor lokasi)</div></div>
-<div><strong>Cross BU</strong><p>Toko hanya terdaftar di BU lain dan kemiripan nama minimal 70%. Distributor tidak masuk perhitungan.</p><div class="formula">(81,82% × skor nama) + (18,18% × skor lokasi)</div></div>
-</div>
-<h3>Bagaimana 10 poin lokasi dibagi?</h3>
-<p><strong>Dengan alamat detail</strong>, provinsi bernilai 2 poin, kota atau kabupaten 5 poin, dan kemiripan alamat hingga 3 poin.</p>
-<p><strong>Tanpa alamat detail</strong>, bobot dibagi sesuai rasio 2 banding 5. Provinsi menyumbang sekitar 2,86 poin dan kota atau kabupaten 7,14 poin. Keduanya wajib dipilih. Kota dihitung bersama provinsinya. Lokasi berbeda atau kosong di data ST tidak menggugurkan toko.</p>
-<p>Untuk Cross BU, poin nama dan lokasi dijumlahkan lalu dibagi 55 dan dikalikan 100.</p>
-<p><strong>Contoh LIVI</strong> · Pilih Kalimantan Selatan dan Kota Banjarmasin. Dengan distributor yang sesuai dan alamat detail kosong, CV. Livi Beauty House mendapat 45 poin distributor, 42,75 poin nama, dan 10 poin lokasi.</p>
-<div class="formula">45 + 42,75 + 10 = 97,75% · Tampil sebagai 97,8% di tabel</div>
+<p><strong>Match Score</strong> · kemiripan toko dengan data yang dicari. <strong>L3M</strong> · Sell Through 3 bulan terakhir, tidak memengaruhi skor.</p>
+<p><strong>Bobot</strong> · Distributor 45 · Nama 45 · Lokasi 10 (Provinsi 2, Kota 5, Alamat 3). Tanpa alamat: Provinsi 2,86, Kota 7,14.</p>
+<p><strong>Nama</strong> · minimal 45%. Kata utuh 95%, bagian kata 85%. CV, PT, TOKO, BEAUTY, COSMETIC dan angka tidak dihitung bonus.</p>
+<p><strong>Cross BU</strong> · toko hanya ada di BU lain, nama minimal 70%. Skor = (nama + lokasi) ÷ 55 × 100.</p>
+<p>Lokasi berbeda tidak menggugurkan toko.</p>
+<div class="formula">Contoh LIVI → CV. Livi Beauty House: 45 + 42,75 + 10 = 97,75%</div>
 </div></details></main>
 <script>
 (()=>{const html='';const endpoint='https://script.google.com/macros/s/AKfycbwJZ6RY6F1UR7x7sGxUEoZpGw2uN4ApgQBSg7uEfuZnL5HQIqGTIBR8cTEVQ108MnKT/exec'
@@ -169,7 +151,7 @@ setTimeout(()=>fetch('/api',{method:'POST',headers:{'Content-Type':'application/
 const $=id=>document.getElementById(id);let lists,seq=0
 function fail(e){$('empty').hidden=false;$('empty').textContent=e.message;$('go').disabled=!lists;$('status').textContent='Terjadi kesalahan'}
 function distLabel(v){return /^(?:-|0|n\/a|#n\/a|null)?$/i.test(String(v??'').trim())?'—':v}
-function clearView(){seq++;$('results').replaceChildren();$('empty').hidden=false;$('empty').textContent='Isi formulir untuk mencari ST ID.';$('status').textContent='20 rekomendasi';$('go').disabled=!lists||!$('bu').value}
+function clearView(){seq++;$('results').replaceChildren();$('empty').hidden=false;$('empty').textContent='Belum ada pencarian.';$('status').textContent='20 rekomendasi';$('go').disabled=!lists||!$('bu').value}
 function change(){clearView();$('dis').value='';$('dis').disabled=$('go').disabled;$('opts').replaceChildren(...((lists||[])[$('bu').value]||[]).map(x=>new Option(x,x)))}
 let locations=new Map()
 function cities(){
@@ -190,9 +172,9 @@ $('f').onsubmit=e=>{
 e.preventDefault();clearView();const q={b:+$('bu').value,d:$('dis').value.trim(),n:$('shop').value,a:$('addr').value},s=seq
 q.d=lists[q.b].find(x=>x.toLowerCase()===q.d.toLowerCase())
 q.p=$('prov').value;q.city=$('city').value
-if(!locations.get(q.p)?.includes(q.city))return fail(Error('Pilih provinsi dan kota atau kabupaten.'))
+if(!locations.get(q.p)?.includes(q.city))return fail(Error('Pilih provinsi dan kota.'))
 if(!q.d)return fail(Error('Pilih distributor dari daftar.'))
-$('go').disabled=true;$('status').textContent='Mencari di Google Sheets… Mohon tunggu.';$('empty').hidden=true
+$('go').disabled=true;$('status').textContent='Mencari…';$('empty').hidden=true
 run(q,data=>{
 if(seq!==s)return
 $('go').disabled=false;$('status').textContent=data.length+' rekomendasi';$('empty').hidden=!!data.length;$('empty').textContent='Tidak ada rekomendasi yang cocok.'
@@ -220,7 +202,7 @@ window.addEventListener('resize',fitResults)
 function money(s){return s&&Number.isFinite(Number(s))?Number(s).toLocaleString('id-ID'):s}
 async function api(q){
  const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q)})
- if(!res.ok)throw Error(res.status===400?'Periksa nama toko dan distributor, lalu coba lagi.':'Data Google Sheets belum tersedia. Muat ulang halaman.')
+ if(!res.ok)throw Error(res.status===400?'Periksa nama toko dan distributor.':'Data gagal dimuat. Muat ulang halaman.')
  const x=await res.json()
  if(x.locations)locations=new Map(x.locations)
  $('mode').textContent=x.count.toLocaleString('id-ID')+' toko · Dibaca '+new Date(x.time).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB'
@@ -263,23 +245,21 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 <dialog id="reg" aria-labelledby="regTitle">
 <div class="row top"><h2 id="regTitle">Registrasi SO ID</h2><button type="button" id="exitReg">Tutup</button></div>
 <div id="overview" class="inside" hidden>
-<p class="note">Daftar SO dari tab Data SO ID dan pengajuan yang sudah masuk. Status BU mengikuti kolom Distributor SKT/G2G.</p>
 <div class="stcard"><small id="contextBU"></small><strong id="stSummary"></strong><small id="stGeo"></small></div>
 <div class="row"><h3>Daftar SO ID</h3><button type="button" class="pick" id="newSO">+ Buat SO ID Baru</button></div>
 <p id="instructions"></p>
 <div class="sohead"><span>SO ID Name / SO ID</span><span>SKT</span><span>G2G</span><span>Aksi</span></div>
 <div id="soList"></div>
 <p id="listError" class="error" role="alert"></p>
-<small>Terhubung · distributor BU terisi di Data SO ID. Belum · bisa di-mapping ke BU ini.</small>
 </div>
 <form id="soForm" autocomplete="off">
 <div class="inside">
-<p class="note">Pengajuan dikirim ke spreadsheet ST ID vs SO ID Database dengan status Not Registered Yet. PM, TL dan BA masih data contoh.</p>
+<p class="note">PM, TL dan BA masih data contoh.</p>
 <h3>Referensi ST · <span id="originBU"></span></h3>
 <div class="fields">
 <label>ST ID<input name="st" readonly></label>
 <label class="wide">ST Name<input name="store" readonly></label>
-<label style="grid-column:1/-1">Store Address (ST ID)<input name="address" readonly></label>
+<label style="grid-column:1/-1">Alamat ST<input name="address" readonly></label>
 </div>
 <h3>Lokasi dan identitas SO</h3>
 <div class="fields">
@@ -295,7 +275,7 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 <small id="soHint"></small>
 <h3>Distributor dan tim · <span id="distBU"></span></h3>
 <div class="fields">
-<label class="wide">Distributor Name<input name="distributor" list="opts" placeholder="Cari dan pilih ulang distributor" required></label>
+<label class="wide">Distributor Name<input name="distributor" list="opts" placeholder="Cari distributor" required></label>
 <label>Distributor ID<input name="distID" readonly></label>
 <label>Region<select name="region" required></select></label>
 <label>ASM<input name="asm" readonly></label>
@@ -309,8 +289,8 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 </div>
 <div class="row foot"><button type="button" id="backReg">Kembali ke daftar SO</button><span class="error" role="alert" id="regError"></span><button type="submit" id="saveSO">Kirim pengajuan</button></div>
 </form>
-<div id="receipt" class="done" hidden><b>Pengajuan terkirim</b><h2 id="savedID"></h2><p id="savedName"></p><p>Data sudah masuk ke spreadsheet ST ID vs SO ID Database dan menunggu diproses di Trec.</p><br><div class="row"><button id="again">Lihat daftar SO</button><button id="showHistory">Lihat riwayat</button></div></div>
-<div id="records" class="inside" hidden><p class="note">Riwayat pengajuan dari browser ini · Data lengkap ada di spreadsheet ST ID vs SO ID Database</p><div id="recordList"></div></div>
+<div id="receipt" class="done" hidden><b>Pengajuan terkirim</b><h2 id="savedID"></h2><p id="savedName"></p><p>Menunggu proses Trec.</p><br><div class="row"><button id="again">Lihat daftar SO</button><button id="showHistory">Lihat riwayat</button></div></div>
+<div id="records" class="inside" hidden><p class="note">Pengajuan dari browser ini.</p><div id="recordList"></div></div>
 </dialog>
 <script>
 (()=>{
@@ -339,10 +319,10 @@ function el(tag,txt,cls){const e=document.createElement(tag);e.textContent=txt;i
 function overview(){
  request++;existing=null
  const [r,origin]=selected,B=unitName()
- by('contextBU').textContent='BU registrasi · '+B+'    /    Referensi ST · '+origin
+ by('contextBU').textContent='BU '+B+' · Referensi ST '+origin
  by('stSummary').textContent=r[0]+' · '+r[1]
  by('stGeo').textContent=[r[10],r[7],r[8],r[2]].filter(Boolean).join(' · ')
- by('instructions').textContent='Sudah ada cabang yang sesuai? Gunakan SO ID tersebut untuk mapping ke '+B+'.'
+ by('instructions').textContent='Cabang sudah ada? Klik Mapping ke '+B+'.'
  const box=by('soList');box.replaceChildren();by('listError').textContent=''
  by('newSO').disabled=false
  try{for(const x of catalog(r,read())){
@@ -354,8 +334,8 @@ function overview(){
  else{const btn=el('button','Mapping ke '+B);btn.type='button';btn.onclick=()=>registration(r,origin,x);row.append(btn)}
  box.append(row)
  }
- if(!box.children.length)box.append(el('p','Belum ada SO ID untuk ST ini. Gunakan + Buat SO ID Baru.','muted'))
- }catch{by('listError').textContent='Riwayat tidak dapat dibaca. Periksa penyimpanan browser.';by('newSO').disabled=true}
+ if(!box.children.length)box.append(el('p','Belum ada SO ID.','muted'))
+ }catch{by('listError').textContent='Riwayat tidak dapat dibaca.';by('newSO').disabled=true}
  show('overview','Registrasi & Mapping SO ID · '+B)
 }
 by('newSO').onclick=()=>registration(...selected)
@@ -392,7 +372,7 @@ function resetTeam(){
  setRegions([])
  request++;loaded='';by('retryTeam').hidden=true;by('saveSO').disabled=true
  auto.forEach(n=>field(n).value='')
- by('teamStatus').textContent='Pilih distributor untuk memuat Region, ASM dan AOM.'
+ by('teamStatus').textContent='Pilih distributor.'
 }
 async function loadTeam(){
  resetTeam()
@@ -400,7 +380,7 @@ async function loadTeam(){
  dist.setCustomValidity(d?'':'Pilih distributor dari daftar.')
  if(!d)return
  dist.value=d
- by('teamStatus').textContent='Memuat data distributor dari Google Sheets…'
+ by('teamStatus').textContent='Memuat data distributor…'
  try{
  const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({team:true,b:unit,d})})
  if(!res.ok)throw Error()
@@ -409,17 +389,17 @@ async function loadTeam(){
  if(auto.some(n=>typeof team[n]!=='string'))throw Error()
  auto.forEach(n=>field(n).value=team[n])
  const missing=auto.filter(n=>!team[n]).map(n=>n==='distID'?'Distributor ID':n.toUpperCase())
- by('teamStatus').textContent=(dist.readOnly?'Distributor, ASM dan AOM terisi otomatis dari ST ID.':'Data distributor terisi otomatis.')+(missing.length?' '+missing.join(', ')+' belum tersedia, pengajuan tetap bisa dikirim.':'')
+ by('teamStatus').textContent=(dist.readOnly?'Terisi otomatis dari ST ID.':'Terisi otomatis.')+(missing.length?' '+missing.join(', ')+' kosong.':'')
  if(!Array.isArray(team.regions)||!team.regions.length){
- by('teamStatus').textContent='Region distributor belum tersedia di NOO. Periksa pilihan atau coba lagi.'
+ by('teamStatus').textContent='Region distributor tidak ada di NOO.'
  by('retryTeam').hidden=false;return
  }
  setRegions(team.regions)
- by('teamStatus').textContent+=team.regions.length>1?(field('region').value?' Region dipilih sesuai ST, bisa diganti bila perlu.':' Pilih salah satu Region distributor.'):' Region terisi otomatis.'
+ by('teamStatus').textContent+=team.regions.length>1&&!field('region').value?' Pilih Region.':''
  loaded=d;by('saveSO').disabled=false
  }catch{
  if(current!==request)return
- by('teamStatus').textContent='Data distributor gagal dimuat.'
+ by('teamStatus').textContent='Gagal memuat data distributor.'
  by('retryTeam').hidden=false
  }
 }
@@ -457,13 +437,13 @@ function registration(r,bu,item=null){
  const own=String(r[3+unit]||'').trim(),autoDist=(lists[unit]||[]).find(v=>v===own)
  dist.readOnly=!!autoDist;dist.value=autoDist||''
  if(autoDist)loadTeam()
- else by('teamStatus').textContent='ST ini belum punya distributor '+B+' di Data Customer. Cari dan pilih distributor secara manual.'
+ else by('teamStatus').textContent='Distributor '+B+' belum ada untuk ST ini. Pilih manual.'
  for(const n of ['soName','maps','soAddress']){
  const f=field(n);f.readOnly=!!item&&(n==='soName'||!!item[n]);f.value=item?.[n]||'';f.placeholder=f.readOnly?'Belum tersedia di master SO':({soName:'Tulis nama toko SO',maps:'https://maps.app.goo.gl/…',soAddress:'Alamat cabang SO'})[n]
  }
  by('dup').hidden=true
  try{field('so').value=item?item.so:next(catalog(r,read()),r[0])}catch{by('regError').textContent='Nomor tidak tersedia.'}
- by('soHint').textContent=item?'Identitas SO tetap sama. Lengkapi data operasional '+B+'.':'Nomor rekomendasi untuk Trec. Nomor final dicek ulang agar unik saat dikirim, dan SO ID final ditentukan di Trec.'
+ by('soHint').textContent=item?'':'SO ID final ditentukan Trec.'
  by('saveSO').textContent=item?'Simpan Mapping':'Buat SO ID'
  requestId=crypto.randomUUID()
  show('soForm',(item?'Mapping ke ':'Buat SO ID · ')+B)
@@ -496,8 +476,8 @@ field('soName').oninput=()=>{
  const f=field('soName'),warning=by('dup');f.setCustomValidity('')
  const hits=catalog(selected[0],read()).filter(x=>similar(f.value,x.soName))
  warning.hidden=!hits.length
- warning.textContent='Nama mirip dengan '+hits.map(x=>x.soName+' ('+x.so+')').join(', ')+'. Periksa daftar SO sebelum melanjutkan.'
- if(hits.some(x=>cleanName(x.soName)===cleanName(f.value)))f.setCustomValidity('Nama sudah ada. Kembali ke daftar SO untuk mapping.')
+ warning.textContent='Mirip: '+hits.map(x=>x.soName+' ('+x.so+')').join(', ')
+ if(hits.some(x=>cleanName(x.soName)===cleanName(f.value)))f.setCustomValidity('Nama sudah ada. Gunakan Mapping.')
 }
 form.onsubmit=async e=>{
  e.preventDefault();if(busy)return
@@ -510,9 +490,9 @@ form.onsubmit=async e=>{
  if(u.protocol!=='https:'||!(['maps.app.goo.gl','maps.google.com','maps.google.co.id'].includes(u.hostname)&&u.pathname.length>1||['google.com','www.google.com','google.co.id','www.google.co.id','goo.gl'].includes(u.hostname)&&/^\/maps(\/|$)/.test(u.pathname)))field('maps').setCustomValidity('Masukkan tautan HTTPS Google Maps.')
  }
  if(!form.reportValidity())return
- if(!data.region||!locations.get(data.province)?.includes(data.city)){by('regError').textContent='Lengkapi lokasi SO dan Region distributor.';return}
+ if(!data.region||!locations.get(data.province)?.includes(data.city)){by('regError').textContent='Lengkapi lokasi dan Region.';return}
  if(Object.entries(data).some(([n,x])=>![...auto,'maps','address'].includes(n)&&!x.trim())){by('regError').textContent='Lengkapi semua kolom.';return}
- busy=true;by('saveSO').disabled=true;by('regError').textContent='Mengirim ke spreadsheet…'
+ busy=true;by('saveSO').disabled=true;by('regError').textContent='Mengirim…'
  try{
  const rows=read(),all=catalog(selected[0],rows)
  data.soLocation=true;data.date=new Date().toISOString();data.status='Not Registered Yet'
@@ -537,7 +517,7 @@ form.onsubmit=async e=>{
  by('regError').textContent=''
  by('savedID').textContent=(existing?'SO ID · ':'Rekomendasi SO ID · ')+data.so;by('savedName').textContent=data.soName+' · '+data.store+' · '+data.status
  show('receipt',data.action+' SO ID · '+data.bu)
- }catch(err){by('regError').textContent=({mapped:'Daftar berubah atau BU sudah terhubung. Kembali ke daftar SO.',duplicate:'SO ini sudah pernah diajukan. Periksa nama SO atau gunakan mapping existing.',limit:'Nomor 9999 sudah tercapai.',busy:'Server sedang sibuk. Tunggu sebentar lalu kirim lagi.',invalid:'Ada data yang tidak valid. Periksa kembali isian formulir.',schema:'Struktur spreadsheet berubah. Hubungi admin.',network:'Koneksi terputus. Periksa internet lalu kirim lagi.'})[err.message]||'Gagal menyimpan ke spreadsheet. Coba kirim lagi.'}
+ }catch(err){by('regError').textContent=({mapped:'SO sudah terhubung ke BU ini.',duplicate:'Sudah pernah diajukan.',limit:'Nomor 9999 sudah tercapai.',busy:'Server sibuk, coba lagi.',invalid:'Data tidak valid.',schema:'Format spreadsheet berubah. Hubungi admin.',network:'Koneksi terputus, coba lagi.'})[err.message]||'Gagal menyimpan, coba lagi.'}
  finally{busy=false;by('saveSO').disabled=false}
 }
 })()
