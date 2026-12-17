@@ -328,7 +328,7 @@ function overview(){
  by('contextBU').textContent='ST terdaftar di '+stBUs(r)
  by('stSummary').textContent=r[0]+' · '+r[1]
  by('stGeo').textContent=[r[10],r[7],r[8],r[2]].filter(Boolean).join(' · ')
- by('instructions').textContent=!B?'Pilih Business Unit dulu.':stBoth(r)?'Cabang sudah ada? Klik Mapping ke '+B+'.':'Mapping hanya bisa jika ST sudah ada di SKT & G2G.'
+ by('instructions').textContent=!B?'Pilih Business Unit dulu.':stBoth(r)?'Cabang sudah ada? Klik Mapping ke '+B+'.':''
  const box=by('soList');box.replaceChildren();by('listError').textContent=''
  by('newSO').disabled=!B
  try{for(const x of catalog(r,read())){
