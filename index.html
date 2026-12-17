@@ -380,6 +380,7 @@ function setRegions(values){
  options('region',values)
  f.value=''
  if(values.length===1)f.replaceChildren(new Option(values[0],values[0],true,true))
+ else{const own=String(selected?.[0]?.[10]||'').trim().toLowerCase(),hit=values.find(v=>v.toLowerCase()===own);if(hit)f.value=hit}
  f.disabled=!values.length
 }
 function updateCities(){
@@ -408,13 +409,13 @@ async function loadTeam(){
  if(auto.some(n=>typeof team[n]!=='string'))throw Error()
  auto.forEach(n=>field(n).value=team[n])
  const missing=auto.filter(n=>!team[n]).map(n=>n==='distID'?'Distributor ID':n.toUpperCase())
- by('teamStatus').textContent=missing.length?missing.join(', ')+' belum tersedia. Pengajuan tetap bisa dikirim.':'Data distributor terisi otomatis.'
+ by('teamStatus').textContent=(dist.readOnly?'Distributor, ASM dan AOM terisi otomatis dari ST ID.':'Data distributor terisi otomatis.')+(missing.length?' '+missing.join(', ')+' belum tersedia, pengajuan tetap bisa dikirim.':'')
  if(!Array.isArray(team.regions)||!team.regions.length){
  by('teamStatus').textContent='Region distributor belum tersedia di NOO. Periksa pilihan atau coba lagi.'
  by('retryTeam').hidden=false;return
  }
  setRegions(team.regions)
- by('teamStatus').textContent+=team.regions.length>1?' Pilih salah satu Region distributor.':' Region terisi otomatis.'
+ by('teamStatus').textContent+=team.regions.length>1?(field('region').value?' Region dipilih sesuai ST, bisa diganti bila perlu.':' Pilih salah satu Region distributor.'):' Region terisi otomatis.'
  loaded=d;by('saveSO').disabled=false
  }catch{
  if(current!==request)return
@@ -453,6 +454,10 @@ function registration(r,bu,item=null){
  by('numberTitle').textContent=item?'SO ID existing':'Rekomendasi SO ID'
  cascade(0)
  const B=unitName()
+ const own=String(r[3+unit]||'').trim(),autoDist=(lists[unit]||[]).find(v=>v===own)
+ dist.readOnly=!!autoDist;dist.value=autoDist||''
+ if(autoDist)loadTeam()
+ else by('teamStatus').textContent='ST ini belum punya distributor '+B+' di Data Customer. Cari dan pilih distributor secara manual.'
  for(const n of ['soName','maps','soAddress']){
  const f=field(n);f.readOnly=!!item&&(n==='soName'||!!item[n]);f.value=item?.[n]||'';f.placeholder=f.readOnly?'Belum tersedia di master SO':({soName:'Tulis nama toko SO',maps:'https://maps.app.goo.gl/…',soAddress:'Alamat cabang SO'})[n]
  }
