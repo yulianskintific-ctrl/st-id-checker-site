@@ -65,7 +65,7 @@ details{background:white;border:1px solid #dce4ed;border-radius:14px;color:#1529
 #results tr td.wide:nth-child(n){grid-column:1/-1;grid-row:auto;overflow-wrap:break-word}
 </style>
 <header><nav>▥　Customer Operations <span id=mode>Menghubungkan…</span></nav></header>
-<main><h1>ST ID Checker</h1><div class="row"><small>Cari ST ID, lalu klik Pilih untuk registrasi SO.</small><button id="historySO">Riwayat pengajuan</button></div>
+<main><h1>ST ID Checker</h1><div class="row"><small>Cari ST ID, lalu klik Pilih untuk registrasi SO.</small><div><button id="apvPM">Approval PM</button> <button id="apvTL">Revisi TL</button> <button id="historySO">Riwayat pengajuan</button></div></div>
 <form id=f><div class=grid>
 <label>Business Unit<select id=bu required><option value="">Pilih BU</option><option value="0">SKT</option><option value="1">G2G</option></select></label>
 <label>Distributor<input id=dis list=opts required disabled placeholder="Cari distributor…" autocomplete=off><datalist id=opts></datalist></label>
@@ -100,11 +100,21 @@ const worker={async fetch(req){
  if(q&&q.submitSO===true){
   const x=q.data
   if(!x||typeof x!=='object'||Array.isArray(x)||Object.values(x).some(v=>typeof v!=='string'))return Response.json({error:'invalid'},{status:400,headers})
-  const response=await fetch(endpoint,{method:'POST',body:JSON.stringify({submitSO:true,data:x}),redirect:'follow'})
+  const response=await fetch(endpoint,{method:'POST',body:JSON.stringify({submitSO:true,data:x,revise:q.revise===true}),redirect:'follow'})
   if(!response.ok)throw Error('upstream')
   const r=await response.json()
   if(r.ok===true&&typeof r.so==='string')return Response.json({ok:true,so:r.so,requestId:r.requestId},{headers})
-  const status={invalid:400,team:400,stbu:409,duplicate:409,mapped:409,limit:409,busy:503}[r.error]||502
+  const status={invalid:400,team:400,note:400,pm:403,state:409,stbu:409,duplicate:409,mapped:409,limit:409,busy:503}[r.error]||502
+  return Response.json({error:typeof r.error==='string'?r.error:'write'},{status,headers})
+ }
+ if(q&&(q.approvalList===true||q.approval===true)){
+  const x=q.data
+  if(q.approval===true&&(!x||typeof x!=='object'||Array.isArray(x)||Object.values(x).some(v=>typeof v!=='string')))return Response.json({error:'invalid'},{status:400,headers})
+  const response=await fetch(endpoint,{method:'POST',body:JSON.stringify(q.approval===true?{approval:true,data:x}:{approvalList:true}),redirect:'follow'})
+  if(!response.ok)throw Error('upstream')
+  const r=await response.json()
+  if(r.ok===true)return Response.json(r,{headers})
+  const status={invalid:400,note:400,pm:403,state:409,busy:503}[r.error]||502
   return Response.json({error:typeof r.error==='string'?r.error:'write'},{status,headers})
  }
  if(body.length>1024)return new Response(null,{status:400})
@@ -241,6 +251,9 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 #reg .flag em{display:none;font-style:normal}
 #reg #overview{padding-bottom:24px}
 #reg .bubar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-bottom:4px}#reg .bubar label{display:flex;align-items:center;gap:6px;font-size:15px}#reg .bubar input{width:18px;height:18px;margin:0}#reg .extraBA{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:center;margin-bottom:10px}#reg .extraBA button{justify-self:start}@media(max-width:670px){#reg .extraBA{grid-template-columns:1fr 1fr auto}}#reg .extraBA input,#reg .extraBA select{margin-top:0}#reg #addBA{font-size:13px;padding:8px 12px}
+#apv{width:min(940px,96vw);max-height:92dvh;border:0;padding:0;border-radius:16px;color:#152941;box-shadow:0 24px 80px #102c4740}#apv::backdrop{background:#0b223aad}
+#apv .top{position:sticky;top:0;background:white;padding:16px 24px;border-bottom:1px solid #dae3eb;z-index:1}#apv .inside{padding:18px 24px}#apv h2{font-size:20px;margin:0}
+#apv .who{display:flex;gap:12px;align-items:center;flex-wrap:wrap}#apv .who select{width:auto;min-width:240px;margin:0}#apv .card{border:1px solid #dae3eb;border-radius:12px;padding:14px 16px;margin:12px 0}#apv .card small{display:block;color:#52667b}#apv .card .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:flex-start}#apv textarea{width:100%;min-height:64px;border:1px solid #c6d2df;border-radius:8px;padding:10px;font:inherit;margin-top:8px}#apv .ok{background:#006e60;color:white;border-color:#006e60}#apv .msg{color:#52667b;font-size:14px}#apv .revnote{background:#fff5df;color:#744600;padding:8px 12px;border-radius:8px;margin-top:8px;font-size:14px}
 #reg .bubar b{background:none;color:inherit;padding:0;font-size:15px}
 @media(max-width:670px){#reg .sohead{display:none}#reg .soentry{grid-template-columns:1fr 1fr;gap:8px}#reg .soentry>div,#reg .soentry button,#reg .muted{grid-column:1/-1}#reg .flag em{display:inline}#reg .top h2{font-size:17px;max-width:70%}}
 </style>
@@ -257,6 +270,7 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 </div>
 <form id="soForm" autocomplete="off">
 <div class="inside">
+<p class="note" id="revNote" hidden></p>
 <p class="note" id="demoNote">PM, TL dan BA masih data contoh.</p>
 <h3>Referensi ST · <span id="originBU"></span></h3>
 <div class="fields">
@@ -294,8 +308,14 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 </div>
 <div class="row foot"><button type="button" id="backReg">Kembali ke daftar SO</button><span class="error" role="alert" id="regError"></span><button type="submit" id="saveSO">Kirim pengajuan</button></div>
 </form>
-<div id="receipt" class="done" hidden><b>Pengajuan terkirim</b><h2 id="savedID"></h2><p id="savedName"></p><p>Menunggu proses Trec.</p><br><div class="row"><button id="again">Lihat daftar SO</button><button id="showHistory">Lihat riwayat</button></div></div>
+<div id="receipt" class="done" hidden><b>Pengajuan terkirim</b><h2 id="savedID"></h2><p id="savedName"></p><p id="receiptNote">Menunggu approval PM.</p><br><div class="row"><button id="again">Lihat daftar SO</button><button id="showHistory">Lihat riwayat</button></div></div>
 <div id="records" class="inside" hidden><p class="note">Pengajuan dari browser ini.</p><div id="recordList"></div></div>
+</dialog>
+<dialog id="apv" aria-labelledby="apvTitle">
+<div class="row top"><h2 id="apvTitle">Approval PM</h2><button type="button" id="exitApv">Tutup</button></div>
+<div class="inside"><p class="note">Simulasi akun · pilih nama untuk masuk. Nanti diganti login.</p>
+<div class="who"><label for="apvWho" id="apvWhoLabel">Masuk sebagai PM</label><select id="apvWho"></select><button type="button" id="apvReload">Muat ulang</button></div>
+<p class="msg" id="apvMsg" role="status"></p><div id="apvList"></div></div>
 </dialog>
 <script>
 (()=>{
@@ -303,7 +323,7 @@ const by=id=>document.getElementById(id),modal=by('reg'),form=by('soForm'),field
 const demo=[]
 for(let i=0;i<16;i++)demo.push({bu:i<8?'SKT':'G2G',pm:['Alya','Rama','Nadia','Bayu'][i>>2]+' · Demo',tl:['Ayu','Dimas','Citra','Sari','Nana','Yoga','Indah','Tia'][i>>1],ba:'BA-D'+(101+i),baName:['Arum','Bella','Caca','Dita','Eva','Fitri','Gita','Hana','Ira','Jihan','Kiki','Lia','Maya','Nina','Oki','Putri'][i]+' Demo'})
 const levels=['pm','tl','baName'],bucket='st-checker.so.v2'
-let selected,busy=false,existing=null,requestId=''
+let selected,busy=false,existing=null,requestId='',revising=null,afterRev=false
 const master={},hasMaster=()=>Object.values(master).some(a=>a.length)
 const teamPool=()=>(hasMaster()?master[unitName()]||[]:demo).filter(t=>t.bu===unitName())
 const stBoth=r=>[3,4].every(i=>!/^(?:-|0|n\/a|#n\/a|null)?$/i.test(String(r[i]??'').trim()))
@@ -478,7 +498,10 @@ function registration(r,bu,item=null){
  by('soHint').textContent=item?'':'SO ID final ditentukan Trec.'
  by('saveSO').textContent=item?'Simpan Mapping':'Buat SO ID'
  requestId=crypto.randomUUID()
- show('soForm',(item?'Mapping ke ':'Buat SO ID · ')+B)
+ by('revNote').hidden=!revising;by('revNote').textContent=revising?'Catatan revisi dari '+(revising.by||'PM')+': '+revising.note:''
+ for(const x of document.getElementsByName('regbu'))x.disabled=!!revising
+ if(revising)by('saveSO').textContent='Kirim revisi'
+ show('soForm',(revising?'Revisi · ':'')+(item?'Mapping ke ':'Buat SO ID · ')+B)
 }
 for(const x of document.getElementsByName('regbu'))x.onchange=()=>{
  if(busy)return
@@ -493,7 +516,7 @@ for(const x of document.getElementsByName('regbu'))x.onchange=()=>{
 }
 window.addPick=(tr,r,bu)=>{
  const btn=document.createElement('button');btn.type='button';btn.className='pick';btn.textContent='Pilih'
- btn.setAttribute('aria-label','Pilih '+r[0]+' '+r[1]);btn.onclick=()=>{selected=[r,bu];unit=null;for(const x of document.getElementsByName('regbu'))x.checked=false;overview()}
+ btn.setAttribute('aria-label','Pilih '+r[0]+' '+r[1]);btn.onclick=()=>{revising=null;selected=[r,bu];unit=null;for(const x of document.getElementsByName('regbu'))x.checked=false;overview()}
  tr.insertCell().append(btn)
 }
 function historyView(){
@@ -511,7 +534,8 @@ function historyView(){
  show('records','Riwayat pengajuan')
 }
 by('historySO').onclick=by('showHistory').onclick=historyView
-by('again').onclick=by('backReg').onclick=overview
+by('again').onclick=()=>{if(afterRev){afterRev=false;modal.close();openApv('tl')}else overview()}
+by('backReg').onclick=()=>{if(revising){revising=null;for(const x of document.getElementsByName('regbu'))x.disabled=false;modal.close();openApv('tl')}else overview()}
 by('exitReg').onclick=()=>modal.close()
 modal.oncancel=e=>{if(busy)e.preventDefault()}
 field('maps').oninput=()=>field('maps').setCustomValidity('')
@@ -541,7 +565,9 @@ form.onsubmit=async e=>{
  const rows=read(),all=catalog(selected[0],rows)
  data.soLocation=true;data.date=new Date().toISOString();data.status='Not Registered Yet'
  data.bu=unitName();data.stBU=selected[1];data.action=existing?'Mapping':'Registrasi'
- if(existing){
+ if(revising){
+ data.so=revising.so;if(existing)data.soName=revising.soName
+ }else if(existing){
  if(!stBoth(selected[0]))throw Error('stbu')
  const current=all.find(x=>x.so===existing.so)
  if(!current||current.bus.has(data.bu)||current.soName!==existing.soName)throw Error('mapped')
@@ -550,24 +576,109 @@ form.onsubmit=async e=>{
  if(!cleanName(data.soName)||all.some(x=>cleanName(x.soName)===cleanName(data.soName)))throw Error('duplicate')
  data.so=next(all,data.st)
  }
- data.requestId=requestId
+ data.requestId=revising?revising.requestId:requestId
  const bas=picked(),pool=baChoices()
  if(new Set(bas).size!==bas.length)throw Error('dupba')
  data.baName=bas.join(', ');data.ba=bas.map(n=>pool.find(t=>t.baName===n)?.ba||'').join(', ')
  const send={};for(const k of 'region province city distID distributor asm pm aom tl ba baName st store soAddress channel maps so soName requestId bu action'.split(' '))send[k]=String(data[k]??'').trim()
  let res
- try{res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({submitSO:true,data:send})})}catch{throw Error('network')}
+ try{res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({submitSO:true,data:send,revise:!!revising})})}catch{throw Error('network')}
  const out=await res.json().catch(()=>({}))
  if(!res.ok||out.ok!==true)throw Error(out.error||'write')
- data.so=out.so
+ data.so=out.so;data.status='Menunggu Approval'
+ by('receiptNote').textContent=revising?'Revisi terkirim, menunggu approval PM.':'Menunggu approval PM.'
+ afterRev=!!revising;revising=null
+ for(const x of document.getElementsByName('regbu'))x.disabled=false
  try{localStorage.setItem(bucket,JSON.stringify([...read(),data]))}catch{}
  requestId=crypto.randomUUID()
  by('regError').textContent=''
  by('savedID').textContent=(existing?'SO ID · ':'Rekomendasi SO ID · ')+data.so;by('savedName').textContent=data.soName+' · '+data.store+' · '+data.status
  show('receipt',data.action+' SO ID · '+data.bu)
- }catch(err){by('regError').textContent=({mapped:'SO sudah terhubung ke BU ini.',duplicate:'Sudah pernah diajukan.',limit:'Nomor 9999 sudah tercapai.',busy:'Server sibuk, coba lagi.',invalid:'Data tidak valid.',schema:'Format spreadsheet berubah. Hubungi admin.',network:'Koneksi terputus, coba lagi.',team:'PM, TL atau BA tidak sesuai BU.',stbu:'ST belum ada di SKT & G2G.',dupba:'BA tidak boleh sama.'})[err.message]||'Gagal menyimpan, coba lagi.'}
+ }catch(err){by('regError').textContent=({mapped:'SO sudah terhubung ke BU ini.',duplicate:'Sudah pernah diajukan.',limit:'Nomor 9999 sudah tercapai.',busy:'Server sibuk, coba lagi.',invalid:'Data tidak valid.',schema:'Format spreadsheet berubah. Hubungi admin.',network:'Koneksi terputus, coba lagi.',team:'PM, TL atau BA tidak sesuai BU.',stbu:'ST belum ada di SKT & G2G.',dupba:'BA tidak boleh sama.',state:'Status pengajuan sudah berubah. Buka ulang menu Revisi TL.'})[err.message]||'Gagal menyimpan, coba lagi.'}
  finally{busy=false;by('saveSO').disabled=false}
 }
+const apv=by('apv')
+let apvRole='pm',apvData=[]
+const apvKey=()=>apvRole==='pm'?'pm':'tl',apvState=()=>apvRole==='pm'?'Menunggu Approval':'Perlu Revisi'
+async function openApv(role){
+ apvRole=role;by('apvTitle').textContent=role==='pm'?'Approval PM':'Revisi TL';by('apvWhoLabel').textContent='Masuk sebagai '+(role==='pm'?'PM':'TL')
+ by('apvWho').replaceChildren(new Option('Pilih nama',''))
+ if(!apv.open)apv.showModal()
+ await loadApv()
+}
+async function loadApv(){
+ by('apvMsg').textContent='Memuat…';by('apvList').replaceChildren()
+ try{
+ const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({approvalList:true})})
+ const out=await res.json().catch(()=>({}))
+ if(!res.ok||out.ok!==true||!Array.isArray(out.data))throw Error()
+ apvData=out.data
+ }catch{by('apvMsg').textContent='Gagal memuat, coba lagi.';return}
+ const names=[...new Set(apvData.filter(r=>r.approval===apvState()).map(r=>r[apvKey()]))].sort(),sel=by('apvWho'),prev=sel.value
+ sel.replaceChildren(new Option('Pilih nama',''),...names.map(n=>new Option(n,n)))
+ if(names.includes(prev))sel.value=prev
+ if(!names.length){by('apvMsg').textContent=apvRole==='pm'?'Tidak ada pengajuan yang menunggu approval.':'Tidak ada pengajuan yang perlu direvisi.';return}
+ renderApv()
+}
+function renderApv(){
+ const who=by('apvWho').value,list=by('apvList');list.replaceChildren()
+ if(!who){by('apvMsg').textContent='Pilih nama untuk melihat pengajuan.';return}
+ const rows=apvData.filter(r=>r.approval===apvState()&&r[apvKey()]===who)
+ by('apvMsg').textContent=rows.length+' pengajuan'
+ for(const r of rows){
+ const c=el('div','','card')
+ c.append(el('b',r.action+' · '+r.bu+' · '+r.so),el('div',r.soName),el('small',r.st+' · '+r.store),el('small',[r.soAddress,r.city,r.province].filter(Boolean).join(' · ')),el('small','Distributor '+r.distributor+' · Channel '+r.channel),el('small','PM '+r.pm+' · TL '+r.tl+' · BA '+r.baName),el('small','Diajukan '+r.date+(Number(r.rev)?' · Revisi ke-'+r.rev:'')))
+ if(r.maps){const a=el('a','Buka Gmap');a.href=r.maps;a.target='_blank';a.rel='noopener';c.append(a)}
+ const acts=el('div','','acts')
+ if(apvRole==='pm'){
+  if(r.note)c.append(el('div','Catatan revisi sebelumnya: '+r.note,'revnote'))
+  const ok=el('button','Approve','ok'),rv=el('button','Revise'),ta=document.createElement('textarea'),send=el('button','Kirim revisi')
+  ok.type=rv.type=send.type='button';ta.placeholder='Catatan revisi untuk TL (wajib)';ta.maxLength=500;ta.hidden=send.hidden=true
+  ok.onclick=()=>decide(r,'approve','',c)
+  rv.onclick=()=>{ta.hidden=send.hidden=false;rv.hidden=true;ta.focus()}
+  send.onclick=()=>{if(!ta.value.trim()){ta.focus();return}decide(r,'revise',ta.value,c)}
+  acts.append(ok,rv,ta,send)
+ }else{
+  c.append(el('div','Catatan dari '+(r.by||'PM')+': '+r.note,'revnote'))
+  const fx=el('button','Perbaiki','ok');fx.type='button';fx.onclick=()=>{apv.close();openRevision(r)};acts.append(fx)
+ }
+ c.append(acts);list.append(c)
+ }
+}
+async function decide(r,decision,note,card){
+ card.querySelectorAll('button').forEach(b=>b.disabled=true);by('apvMsg').textContent='Memproses…'
+ try{
+ const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({approval:true,data:{requestId:r.requestId,pm:r.pm,decision,note}})})
+ const out=await res.json().catch(()=>({}))
+ if(!res.ok||out.ok!==true)throw Error(out.error||'write')
+ r.approval=decision==='approve'?'Approved':'Perlu Revisi';r.note=note
+ card.replaceChildren(el('b',decision==='approve'?'Approved · masuk ke spreadsheet':'Dikembalikan ke TL untuk revisi'),el('small',r.so+' · '+r.soName))
+ by('apvMsg').textContent=''
+ }catch(err){card.querySelectorAll('button').forEach(b=>b.disabled=false);by('apvMsg').textContent=({state:'Status pengajuan sudah berubah. Klik Muat ulang.',pm:'Bukan PM pengajuan ini.',note:'Isi catatan revisi.',busy:'Server sibuk, coba lagi.'})[err.message]||'Gagal memproses, coba lagi.'}
+}
+async function openRevision(item){
+ revising=item;unit=item.bu==='SKT'?0:1
+ for(const x of document.getElementsByName('regbu'))x.checked=Number(x.value)===unit
+ const r=[item.st,item.store,'',item.distributor,item.distributor,'','',item.province,item.city,'',item.region,[]]
+ const ex=item.action==='Mapping'?{so:item.so,soName:item.soName,bus:new Set(),state:{SKT:0,G2G:0}}:null
+ registration(r,'',ex)
+ field('so').value=item.so
+ if(!ex)field('soName').value=item.soName
+ field('province').value=item.province;updateCities();field('city').value=item.city
+ field('soAddress').value=item.soAddress;field('channel').value=item.channel;field('maps').value=item.maps
+ for(let i=0;i<60&&loaded!==dist.value;i++)await new Promise(res=>setTimeout(res,500))
+ if(revising!==item)return
+ if([...field('region').options].some(o=>o.value===item.region))field('region').value=item.region
+ field('pm').value=item.pm;cascade(1);field('tl').value=item.tl;cascade(2)
+ const names=item.baName.split(/\s*,\s*/).filter(Boolean)
+ field('baName').value=names[0]||'';cascade(3)
+ for(const n of names.slice(1)){by('addBA').click();const s=[...by('moreBA').querySelectorAll('select')].pop();s.value=n;syncBA()}
+}
+by('apvPM').onclick=()=>openApv('pm')
+by('apvTL').onclick=()=>openApv('tl')
+by('apvWho').onchange=renderApv
+by('apvReload').onclick=loadApv
+by('exitApv').onclick=()=>apv.close()
 })()
 </script>
 
