@@ -144,7 +144,7 @@ const worker={async fetch(req){
  if(x.error==='input')return new Response(null,{status:400})
  if(!Number.isInteger(x.count)||!Number.isFinite(x.time)||!Array.isArray(x.data)||(search?x.data.length>20:x.data.length!==2))throw Error('schema')
  if(!search&&!x.locations?.length)throw Error('locations')
- const payload={count:x.count,time:x.time,data:x.data,locations:x.locations}
+ const payload={count:x.count,time:x.time,data:x.data,locations:x.locations,combos:x.combos}
  if(!search)directory=payload
  return Response.json(payload,{headers})
  }catch{return new Response(null,{status:503})}
@@ -162,21 +162,52 @@ const $=id=>document.getElementById(id);let lists,seq=0
 function fail(e){$('empty').hidden=false;$('empty').textContent=e.message;$('go').disabled=!lists;$('status').textContent='Terjadi kesalahan'}
 function distLabel(v){return /^(?:-|0|n\/a|#n\/a|null)?$/i.test(String(v??'').trim())?'—':v}
 function clearView(){seq++;$('results').replaceChildren();$('empty').hidden=false;$('empty').textContent='Belum ada pencarian.';$('status').textContent='20 rekomendasi';$('go').disabled=!lists||!$('bu').value}
-function change(){clearView();$('dis').value='';$('dis').disabled=$('go').disabled;$('opts').replaceChildren(...((lists||[])[$('bu').value]||[]).map(x=>new Option(x,x)))}
-let locations=new Map()
-function cities(){
- const values=locations.get($('prov').value)||[]
- $('city').replaceChildren(new Option(values.length?'Pilih kota / kabupaten':'Pilih provinsi dahulu',''),...values.map(v=>new Option(v,v)))
- $('city').disabled=!values.length
- clearView()
+let locations=new Map(),geoLoc=[],geoCombo=null,geoAny=null
+function setGeo(x){
+ geoLoc=[];for(const [p,cs] of x.locations)for(const c of cs)geoLoc.push([p,c])
+ if(!Array.isArray(x.combos)){geoCombo=null;return}
+ geoCombo=x.combos.map(a=>new Map(a.map(([d,ix])=>[d,new Set(ix)])))
+ geoAny=geoCombo.map(m=>{const s=new Set();for(const v of m.values())v.forEach(i=>s.add(i));return s})
 }
+window.geo={
+ locs(b,d){if(!geoCombo||!geoCombo[b])return null;const s=d&&geoCombo[b].get(d);return s&&s.size?s:d&&geoCombo[b].has(d)?null:geoAny[b]},
+ dists(b,p,c){const all=(lists||[])[b]||[];if(!geoCombo||!p)return all;return all.filter(d=>{const s=geoCombo[b].get(d);return s&&[...s].some(i=>geoLoc[i][0]===p&&(!c||geoLoc[i][1]===c))})},
+ provs(b,d){const s=b===''||b==null?null:geo.locs(+b,d);if(!s)return [...locations.keys()];return [...new Set([...s].map(i=>geoLoc[i][0]))].sort()},
+ cities(b,d,p){const all=locations.get(p)||[];const s=b===''||b==null?null:geo.locs(+b,d);if(!s)return all;return all.filter(c=>[...s].some(i=>geoLoc[i][0]===p&&geoLoc[i][1]===c))}
+}
+let order=[]
+function pickedDist(){const b=$('bu').value,v=$('dis').value.trim().toLowerCase();return b===''?'':((lists||[])[b]||[]).find(x=>x.toLowerCase()===v)||''}
+function fillSelect(el,first,values){const cur=el.value;el.replaceChildren(new Option(first,''),...values.map(v=>new Option(v,v)));if(values.includes(cur))el.value=cur}
+function before(f){const i=order.indexOf(f);return i<0?order:order.slice(0,i)}
+function refreshGeo(){
+ const b=$('bu').value,val={dis:pickedDist(),prov:$('prov').value,city:$('city').value}
+ const ctx=f=>{const o={};for(const k of before(f))o[k]=val[k];return o}
+ let c=ctx('dis');$('opts').replaceChildren(...(b===''?[]:geo.dists(+b,c.prov,c.city)).map(x=>new Option(x,x)))
+ c=ctx('prov');fillSelect($('prov'),'Pilih provinsi',geo.provs(b,c.dis))
+ c=ctx('city');const cs=$('prov').value?geo.cities(b,c.dis,$('prov').value):[]
+ fillSelect($('city'),cs.length?'Pilih kota / kabupaten':'Pilih provinsi dahulu',cs);$('city').disabled=!cs.length
+}
+function touch(f,has){
+ const i=order.indexOf(f)
+ if(!has){if(i>=0)order.splice(i,1)}else if(i<0)order.push(f)
+ for(const g of order.slice(order.indexOf(f)+1)){
+  refreshGeo()
+  const ok=g==='dis'?[...$('opts').options].some(o=>o.value===pickedDist()):g==='prov'?!!$('prov').value:!!$('city').value
+  if(!ok){if(g==='dis')$('dis').value='';order.splice(order.indexOf(g),1)}
+ }
+ if(!$('prov').value){$('city').value='';const j=order.indexOf('city');if(j>=0)order.splice(j,1)}
+ refreshGeo();clearView()
+}
+function change(){clearView();order=[];$('dis').value='';$('prov').value='';$('city').value='';$('dis').disabled=$('go').disabled;refreshGeo()}
+function cities(){touch('prov',!!$('prov').value)}
+$('dis').addEventListener('change',()=>{if($('dis').value.trim()&&!pickedDist())return;touch('dis',!!pickedDist())})
+$('city').onchange=()=>touch('city',!!$('city').value)
 function split(){ $('split').textContent=/[a-z0-9]/i.test($('addr').value)?'Provinsi 2 · Kota 5 · Alamat hingga 3 poin':'Provinsi 2,86 · Kota 7,14 poin' }
 $('prov').onchange=cities;$('addr').oninput=split
-$('bu').onchange=change;$('f').onreset=()=>setTimeout(()=>{change();cities();split()});$('f').oninput=clearView
+$('bu').onchange=change;$('f').onreset=()=>setTimeout(()=>{change();split()});$('f').oninput=clearView
 function ready(x){lists=x;extraLocations();change()}
 function extraLocations(){
- $('prov').replaceChildren(new Option('Pilih provinsi',''),...Array.from(locations.keys(),v=>new Option(v,v)))
- cities()
+ order=[];refreshGeo()
 }
 $('f').onsubmit=e=>{
 e.preventDefault();clearView();const q={b:+$('bu').value,d:$('dis').value.trim(),n:$('shop').value,a:$('addr').value},s=seq
@@ -214,7 +245,7 @@ async function api(q){
  const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q)})
  if(!res.ok)throw Error(res.status===400?'Periksa nama toko dan distributor.':'Data gagal dimuat. Muat ulang halaman.')
  const x=await res.json()
- if(x.locations)locations=new Map(x.locations)
+ if(x.locations){locations=new Map(x.locations);setGeo(x)}
  $('mode').textContent=x.count.toLocaleString('id-ID')+' toko · Dibaca '+new Date(x.time).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB'
  return x.data
 }
@@ -292,7 +323,7 @@ api({}).then(ready).catch(e=>{$('mode').textContent='Koneksi gagal';fail(e)})
 <small id="soHint"></small>
 <h3>Distributor dan tim · <span id="distBU"></span></h3>
 <div class="fields">
-<label class="wide">Distributor Name<input name="distributor" list="opts" placeholder="Cari distributor" required></label>
+<label class="wide">Distributor Name<input name="distributor" list="regOpts" placeholder="Cari distributor" required><datalist id="regOpts"></datalist></label>
 <label>Distributor ID<input name="distID" readonly></label>
 <label>Region<select name="region" required></select></label>
 <label>ASM<input name="asm" readonly></label>
@@ -414,10 +445,20 @@ function setRegions(values){
  f.disabled=!values.length
 }
 function updateCities(){
- const cities=locations.get(field('province').value)||[]
+ const cities=geo.cities(unit,loaded||'',field('province').value)
  options('city',cities);field('city').disabled=!cities.length
 }
-field('province').onchange=updateCities
+function refreshRegOpts(){by('regOpts').replaceChildren(...(dist.readOnly?[]:geo.dists(unit,field('province').value,field('city').value)).map(x=>new Option(x,x)))}
+function refreshRegGeo(){
+ const p=field('province').value,c=field('city').value
+ options('province',geo.provs(unit,loaded||''))
+ if([...field('province').options].some(o=>o.value===p))field('province').value=p
+ updateCities()
+ if([...field('city').options].some(o=>o.value===c))field('city').value=c
+ refreshRegOpts()
+}
+field('province').onchange=()=>{updateCities();refreshRegOpts()}
+field('city').onchange=refreshRegOpts
 function resetTeam(){
  setRegions([])
  request++;loaded='';by('retryTeam').hidden=true;by('saveSO').disabled=true
@@ -447,7 +488,7 @@ async function loadTeam(){
  }
  setRegions(team.regions)
  by('teamStatus').textContent+=team.regions.length>1&&!field('region').value?' Pilih Region.':''
- loaded=d;by('saveSO').disabled=false
+ loaded=d;by('saveSO').disabled=false;refreshRegGeo()
  }catch{
  if(current!==request)return
  by('teamStatus').textContent='Gagal memuat data distributor.'
@@ -479,7 +520,7 @@ function registration(r,bu,item=null){
  Object.entries(values).forEach(([n,v])=>field(n).value=v)
  by('originBU').textContent='terdaftar di '+stBUs(r)
  options('channel',['MT','MTI','GT'])
- options('province',[...locations.keys()])
+ options('province',geo.provs(unit,''))
  if(item?.soLocation)field('province').value=item.province
  updateCities()
  if(item?.soLocation)field('city').value=item.city
@@ -488,6 +529,7 @@ function registration(r,bu,item=null){
  const B=unitName()
  const own=String(r[3+unit]||'').trim(),autoDist=(lists[unit]||[]).find(v=>v===own)
  dist.readOnly=!!autoDist;dist.value=autoDist||''
+ refreshRegOpts()
  if(autoDist)loadTeam()
  else by('teamStatus').textContent='Distributor '+B+' belum ada untuk ST ini. Pilih manual.'
  for(const n of ['soName','maps','soAddress']){
