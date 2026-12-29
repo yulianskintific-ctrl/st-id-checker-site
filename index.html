@@ -73,7 +73,7 @@ details{background:white;border:1px solid #dce4ed;border-radius:14px;color:#1529
 <label>Provinsi<select id=prov required><option value="">Pilih provinsi</option></select></label>
 <label>Kota / Kabupaten<select id=city required disabled><option value="">Pilih provinsi dahulu</option></select></label>
 <label>Alamat detail <small>(opsional)</small><input id=addr maxlength=180 placeholder="Jalan / kecamatan"></label></div>
-<div class=row style="justify-content:flex-end"><span id=split hidden></span><div><button type=reset>Reset</button> <button type=submit id=go disabled>Cek ST ID</button></div></div></form>
+<div class=row style="justify-content:flex-end"><span id=split hidden></span><div><button type=button id=clearF>Clear filter</button> <button type=reset>Reset</button> <button type=submit id=go disabled>Cek ST ID</button></div></div></form>
 <section><div class="row head"><h2>Hasil pencarian</h2><small id=status aria-live=polite>20 rekomendasi</small></div>
 <div class=scroll><table><thead><tr><th>Rank</th><th>ST ID</th><th>Store Name</th><th>Distributor SKT</th><th>Distributor G2G</th><th>Provinsi</th><th>Kota / Kabupaten</th><th>Alamat ST</th><th>L3M SKT</th><th>L3M G2G</th><th>Match Score</th><th>SO ID Terdaftar</th><th>Registrasi SO</th></tr></thead><tbody id=results></tbody></table></div><p id=empty>Belum ada pencarian.</p></section>
 <details><summary>Glossary</summary>
@@ -202,6 +202,7 @@ function change(){clearView();order=[];$('dis').value='';$('prov').value='';$('c
 function cities(){touch('prov',!!$('prov').value)}
 $('dis').addEventListener('change',()=>{if($('dis').value.trim()&&!pickedDist())return;touch('dis',!!pickedDist())})
 $('city').onchange=()=>touch('city',!!$('city').value)
+$('clearF').onclick=()=>{order=[];$('dis').value='';$('prov').value='';$('city').value='';refreshGeo();clearView()}
 function split(){ $('split').textContent=/[a-z0-9]/i.test($('addr').value)?'Provinsi 2 · Kota 5 · Alamat hingga 3 poin':'Provinsi 2,86 · Kota 7,14 poin' }
 $('prov').onchange=cities;$('addr').oninput=split
 $('bu').onchange=change;$('f').onreset=()=>setTimeout(()=>{change();split()});$('f').oninput=clearView
