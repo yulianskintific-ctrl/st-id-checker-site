@@ -356,8 +356,8 @@ const demo=[]
 for(let i=0;i<16;i++)demo.push({bu:i<8?'SKT':'G2G',pm:['Alya','Rama','Nadia','Bayu'][i>>2]+' · Demo',tl:['Ayu','Dimas','Citra','Sari','Nana','Yoga','Indah','Tia'][i>>1],ba:'BA-D'+(101+i),baName:['Arum','Bella','Caca','Dita','Eva','Fitri','Gita','Hana','Ira','Jihan','Kiki','Lia','Maya','Nina','Oki','Putri'][i]+' Demo'})
 const levels=['pm','tl','baName'],bucket='st-checker.so.v2'
 let selected,busy=false,existing=null,requestId='',revising=null,afterRev=false
-const master={},hasMaster=()=>Object.values(master).some(a=>a.length)
-const teamPool=()=>(hasMaster()?master[unitName()]||[]:demo).filter(t=>t.bu===unitName())
+const master={},hasMaster=()=>!!master[unitName()]?.length
+const teamPool=()=>(hasMaster()?master[unitName()]:demo).filter(t=>t.bu===unitName())
 const stBoth=r=>[3,4].every(i=>!/^(?:-|0|n\/a|#n\/a|null)?$/i.test(String(r[i]??'').trim()))
 const stBUs=r=>units.filter((b,i)=>!/^(?:-|0|n\/a|#n\/a|null)?$/i.test(String(r[3+i]??'').trim())).join(' & ')||'—'
 const units=['SKT','G2G'],unitName=()=>units[unit]
@@ -404,7 +404,8 @@ by('newSO').onclick=()=>registration(...selected)
 
 function options(n,values){
  const o=new Option('Pilih '+({pm:'PM',tl:'TL',baName:'BA Name',province:'provinsi SO',city:'kota / kabupaten SO',region:'Region',channel:'channel'}[n]||n.toUpperCase()),'')
- field(n).replaceChildren(o,...[...new Set(values)].map(v=>new Option(v,v)))
+ const list=[...new Set(values)];if(levels.includes(n))list.sort((a,b)=>a.localeCompare(b))
+ field(n).replaceChildren(o,...list.map(v=>new Option(v,v)))
 }
 function cascade(start){
  let pool=teamPool()
